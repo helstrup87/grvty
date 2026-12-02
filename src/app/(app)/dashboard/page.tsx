@@ -84,7 +84,7 @@ export default async function Dashboard() {
             {notifications.map((n) => (
               <li key={n.id} className="flex items-start justify-between gap-4 py-3">
                 <div>
-                  <Link href={n.link ?? "#"} className={`text-sm ${n.readAt ? "text-ink-3" : "font-semibold text-ink"}`}>
+                  <Link href={`/notifications/${n.id}`} className={`text-sm ${n.readAt ? "text-ink-3" : "font-semibold text-ink"}`}>
                     {n.title}
                   </Link>
                   {n.body && <p className="mt-0.5 text-xs text-ink-4">{n.body}</p>}

@@ -1,0 +1,66 @@
+# Local development / evaluation stack:
+#   docker compose up --build
+# App: http://localhost:3000 · Mailpit (e-mails incl. login links): http://localhost:8025
+# MinIO console (file storage): http://localhost:9001
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: grvty
+      POSTGRES_PASSWORD: grvty
+      POSTGRES_DB: grvty
+    ports: ["5432:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grvty"]
+      interval: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["1025:1025", "8025:8025"]
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: grvty
+      MINIO_ROOT_PASSWORD: grvty-secret
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [minio:/data]
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on: [minio]
+    entrypoint: >
+      /bin/sh -c "sleep 3; mc alias set local http://minio:9000 grvty grvty-secret && mc mb -p local/grvty; exit 0"
+
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+      mailpit: { condition: service_started }
+      minio-init: { condition: service_completed_successfully }
+    ports: ["3000:3000"]
+    environment:
+      APP_URL: http://localhost:3000
+      DATABASE_URL: postgresql://grvty:grvty@db:5432/grvty?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-local-dev-secret-change-me}
+      AUTH_TRUST_HOST: "true"
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-founder@example.com}
+      EMAIL_SERVER: smtp://mailpit:1025
+      EMAIL_FROM: Grvty <no-reply@grvty.local>
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-claude-opus-5-5}
+      STORAGE_DRIVER: s3
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: eu-central-1
+      S3_BUCKET: grvty
+      S3_ACCESS_KEY_ID: grvty
+      S3_SECRET_ACCESS_KEY: grvty-secret
+      S3_FORCE_PATH_STYLE: "true"
+      CRON_SECRET: ${CRON_SECRET:-local-cron-secret}
+
+volumes:
+  db:
+  minio:

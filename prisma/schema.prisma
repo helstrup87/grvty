@@ -1,0 +1,1018 @@
+// Grvty – data model (pilot v1)
+//
+// Design notes
+// - Person (User) and legal/economic entity (Organization) are kept separate.
+//   Both clients and consultants act through organizations with role-based memberships.
+// - Pilot processes that are manual today (invoicing, payments, payouts, e-signature)
+//   are modelled as first-class objects with status + external references, so that
+//   integrations (e-conomic/Dinero, Stripe Connect, Penneo/DocuSign, MitID) can be
+//   added later without restructuring.
+// - Money is stored as Decimal(14,2) together with an ISO-4217 currency code.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────
+// Identity & access
+// ─────────────────────────────────────────────────────────────
+
+enum AccountType {
+  CONSULTANT
+  CLIENT
+}
+
+enum UserStatus {
+  INVITED // created from an invitation, not yet signed in
+  PENDING // applied / signed in – awaiting admin approval
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+model User {
+  id            String      @id @default(cuid())
+  name          String?
+  email         String      @unique
+  emailVerified DateTime?
+  image         String?
+  locale        String      @default("da")
+  accountType   AccountType @default(CONSULTANT)
+  status        UserStatus  @default(PENDING)
+  isAdmin       Boolean     @default(false)
+
+  applicationMessage String?
+  approvedAt         DateTime?
+  approvedById       String?
+
+  // Two-factor authentication (TOTP)
+  totpSecret  String?
+  totpEnabled Boolean @default(false)
+
+  // Who brought this person onto the platform (invitation = traceable referral)
+  invitedById String?
+  invitedBy   User?   @relation("InvitedBy", fields: [invitedById], references: [id])
+  invitees    User[]  @relation("InvitedBy")
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  accounts             Account[]
+  sessions             Session[]
+  memberships          Membership[]
+  profile              ConsultantProfile?
+  invitationsSent      Invitation[]          @relation("InvitationSender")
+  files                StoredFile[]
+  aiConversations      AiConversation[]
+  assignmentsCreated   Assignment[]          @relation("AssignmentCreator")
+  assignmentsOriginated Assignment[]         @relation("AssignmentOriginator")
+  matches              Match[]               @relation("MatchConsultant")
+  teamMemberships      TeamMember[]
+  sowApprovals         SowApproval[]
+  changeRequests       ChangeRequest[]
+  timeEntriesApproved  TimeEntry[]           @relation("TimeApprover")
+  confidentialSearches ConfidentialSearch[]
+  threadParticipants   ThreadParticipant[]
+  messages             Message[]
+  notifications        Notification[]
+  feedbackGiven        Feedback[]            @relation("FeedbackAuthor")
+  feedbackReceived     Feedback[]            @relation("FeedbackSubject")
+  legalAcceptances     LegalAcceptance[]
+  auditLogs            AuditLog[]
+  payouts              Payout[]
+  certificationsVerified Certification[]     @relation("CertVerifier")
+  invoiceBasesApproved InvoiceBasis[]        @relation("InvoiceBasisApprover")
+}
+
+// Auth.js (NextAuth v5) tables
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id                String    @id @default(cuid())
+  sessionToken      String    @unique
+  userId            String
+  expires           DateTime
+  twoFactorVerified Boolean   @default(false)
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Organizations & roles
+// ─────────────────────────────────────────────────────────────
+
+enum OrganizationType {
+  CLIENT // company buying expertise
+  SUPPLIER // consultant's own company (or small firm)
+}
+
+enum OrgRole {
+  OWNER
+  MANAGER
+  APPROVER
+  FINANCE
+}
+
+model Organization {
+  id           String           @id @default(cuid())
+  type         OrganizationType
+  name         String
+  cvr          String? // Danish company registration number (or other national id)
+  vatNumber    String?
+  country      String           @default("DK")
+  address      String?
+  postalCode   String?
+  city         String?
+  currency     String           @default("DKK")
+  billingEmail String?
+  // Payout details for supplier orgs – kept minimal; real bank details should be
+  // handled by the accounting/payment provider when integrated.
+  payoutReference String?
+  vatRegistered   Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships        Membership[]
+  invitations        Invitation[]
+  clientAssignments  Assignment[]         @relation("ClientOrg")
+  teamMembers        TeamMember[]
+  confidentialSearches ConfidentialSearch[]
+  payouts            Payout[]
+}
+
+model Membership {
+  id             String    @id @default(cuid())
+  userId         String
+  organizationId String
+  roles          OrgRole[]
+  createdAt      DateTime  @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+model Invitation {
+  id             String           @id @default(cuid())
+  email          String
+  token          String           @unique
+  accountType    AccountType
+  // If set, the invitee joins this organization with the given roles
+  organizationId String?
+  roles          OrgRole[]
+  message        String?
+  status         InvitationStatus @default(PENDING)
+  invitedById    String
+  acceptedById   String?
+  expiresAt      DateTime
+  createdAt      DateTime         @default(now())
+
+  invitedBy    User          @relation("InvitationSender", fields: [invitedById], references: [id])
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Consultant profile
+// ─────────────────────────────────────────────────────────────
+
+enum ProfileVisibility {
+  PUBLIC // searchable by approved clients
+  MATCHING_ONLY // only shown through AI matching
+  ANONYMOUS // anonymous alias until mutual opt-in
+}
+
+enum ProfileStatus {
+  DRAFT
+  APPROVED // approved by the consultant themself
+}
+
+enum ContractLength {
+  UP_TO_3_MONTHS
+  FROM_3_TO_6_MONTHS
+  OVER_6_MONTHS
+  ANY
+}
+
+enum WorkLocation {
+  REMOTE
+  HYBRID
+  ON_SITE
+}
+
+enum CompensationPreference {
+  CASH_ONLY
+  CASH_AND_EQUITY
+}
+
+model ConsultantProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+
+  headline          String?
+  summary           String?  @db.Text
+  yearsExperience   Int?
+  capabilities      String[]
+  industries        String[]
+  responsibilities  String?  @db.Text
+  preferredWork     String?  @db.Text
+  ambitions         String?  @db.Text
+  education         String?  @db.Text
+  languages         String[]
+  aiInterviewSummary String? @db.Text
+  // Field-level provenance: { "<field>": "VERIFIED" | "AI" | "SELF" }
+  fieldSources      Json     @default("{}")
+
+  visibility     ProfileVisibility @default(MATCHING_ONLY)
+  anonymousAlias String            @unique
+  status         ProfileStatus     @default(DRAFT)
+  approvedAt     DateTime?
+
+  // Availability & terms
+  currency         String                 @default("DKK")
+  dayRate          Decimal?               @db.Decimal(14, 2)
+  hourlyRate       Decimal?               @db.Decimal(14, 2)
+  availableFrom    DateTime?
+  unavailableMonths Int[] // 1-12
+  // { mon: "CONSULTING" | "FRACTIONAL" | "STARTUP" | "FREE", tue: ..., ... }
+  weekPattern      Json                   @default("{}")
+  contractLength   ContractLength         @default(ANY)
+  locations        WorkLocation[]
+  compensation     CompensationPreference @default(CASH_ONLY)
+  equityDaysPerWeek Int?
+
+  cvFileId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  certifications Certification[]
+}
+
+model Certification {
+  id           String    @id @default(cuid())
+  profileId    String
+  name         String
+  issuer       String?
+  issuedAt     DateTime?
+  fileId       String?
+  verified     Boolean   @default(false)
+  verifiedById String?
+  verifiedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  profile    ConsultantProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  verifiedBy User?             @relation("CertVerifier", fields: [verifiedById], references: [id])
+}
+
+model StoredFile {
+  id        String   @id @default(cuid())
+  ownerId   String
+  key       String   @unique
+  filename  String
+  mimeType  String
+  size      Int
+  purpose   String // CV | CERTIFICATION | SOW_PDF | OTHER
+  createdAt DateTime @default(now())
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+}
+
+// ─────────────────────────────────────────────────────────────
+// AI conversations (interviews & scoping)
+// ─────────────────────────────────────────────────────────────
+
+enum AiConversationKind {
+  PROFILE_INTERVIEW
+  SCOPING_INTERVIEW
+}
+
+enum AiConversationStatus {
+  ACTIVE
+  COMPLETED
+}
+
+model AiConversation {
+  id           String               @id @default(cuid())
+  kind         AiConversationKind
+  userId       String
+  assignmentId String?
+  // [{ role: "user" | "assistant", content: string, at: ISO }]
+  messages     Json                 @default("[]")
+  status       AiConversationStatus @default(ACTIVE)
+  // Structured result proposed by the AI (must be reviewed by a person)
+  result       Json?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignment Assignment? @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+}
+
+// ─────────────────────────────────────────────────────────────
+// Assignments (opportunities), matching & teams
+// ─────────────────────────────────────────────────────────────
+
+enum AssignmentStatus {
+  DRAFT // being scoped
+  OPEN // published for matching / interest
+  CONTRACTING // SoW under negotiation
+  ACTIVE // SoW approved – work in progress
+  COMPLETED
+  CANCELLED
+}
+
+enum AssignmentVisibility {
+  OPEN // listed on the opportunity board
+  CONFIDENTIAL // only matched consultants see it (anonymised)
+}
+
+enum CompensationType {
+  CASH
+  HYBRID
+  EQUITY
+}
+
+model Assignment {
+  id          String               @id @default(cuid())
+  reference   String               @unique // human-friendly, e.g. GR-2026-0012
+  title       String
+  description String?              @db.Text
+  status      AssignmentStatus     @default(DRAFT)
+  visibility  AssignmentVisibility @default(OPEN)
+
+  // The client organization. May be empty while a member originates an opportunity
+  // for a client that has not yet joined – then clientContactEmail is used to invite.
+  clientOrgId        String?
+  clientContactName  String?
+  clientContactEmail String?
+
+  createdById  String
+  originatorId String? // member who brought in the opportunity (referral)
+
+  // Scoping (AI-proposed, human-approved)
+  businessProblem  String?  @db.Text
+  expectedOutcome  String?  @db.Text
+  deliverables     String[]
+  capabilities     String[]
+  dependencies     String[]
+  risks            String[]
+  durationWeeks    Int?
+  effortDays       Decimal? @db.Decimal(10, 2)
+  budgetMin        Decimal? @db.Decimal(14, 2)
+  budgetMax        Decimal? @db.Decimal(14, 2)
+  contingencyPct   Decimal? @db.Decimal(5, 2)
+  scopingApprovedAt DateTime?
+
+  location     WorkLocation?
+  startDate    DateTime?
+  currency     String           @default("DKK")
+
+  compensationType CompensationType @default(CASH)
+  cashSharePct     Decimal?         @db.Decimal(5, 2) // for HYBRID, % of value paid in cash
+  equityTerms      String?          @db.Text // recorded only – Grvty does not facilitate equity transfers
+
+  // Snapshot of the platform fee rate when the assignment was created (e.g. 0.0300)
+  feeRate Decimal @db.Decimal(6, 4)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+
+  clientOrg       Organization?    @relation("ClientOrg", fields: [clientOrgId], references: [id])
+  createdBy       User             @relation("AssignmentCreator", fields: [createdById], references: [id])
+  originator      User?            @relation("AssignmentOriginator", fields: [originatorId], references: [id])
+  aiConversations AiConversation[]
+  matches         Match[]
+  team            TeamMember[]
+  sow             StatementOfWork?
+  changeRequests  ChangeRequest[]
+  milestones      Milestone[]
+  timeEntries     TimeEntry[]
+  invoiceBases    InvoiceBasis[]
+  threads         Thread[]
+  feedback        Feedback[]
+}
+
+enum MatchSource {
+  AI
+  SEARCH
+  SELF // consultant expressed interest from the opportunity board
+  INVITED // client invited the consultant directly
+}
+
+enum MatchStatus {
+  SUGGESTED
+  CONSULTANT_INTERESTED
+  CLIENT_INTERESTED
+  MUTUAL
+  DECLINED
+}
+
+// A match connects a consultant with either an assignment or a confidential search.
+model Match {
+  id               String      @id @default(cuid())
+  assignmentId     String?
+  searchId         String?
+  consultantUserId String
+  source           MatchSource
+  score            Int? // 0-100
+  rationale        String?     @db.Text
+  status           MatchStatus @default(SUGGESTED)
+
+  consultantInterestedAt DateTime?
+  clientInterestedAt     DateTime?
+  declinedAt             DateTime?
+
+  // Staged disclosure (confidential search / anonymous profiles)
+  ndaClientAcceptedAt     DateTime?
+  ndaConsultantAcceptedAt DateTime?
+  identityRevealedAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assignment Assignment?         @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  search     ConfidentialSearch? @relation(fields: [searchId], references: [id], onDelete: Cascade)
+  consultant User                @relation("MatchConsultant", fields: [consultantUserId], references: [id], onDelete: Cascade)
+  threads    Thread[]
+
+  @@unique([assignmentId, consultantUserId])
+  @@unique([searchId, consultantUserId])
+}
+
+enum RateUnit {
+  HOUR
+  DAY
+  FIXED
+}
+
+enum TeamMemberStatus {
+  PROPOSED
+  ACCEPTED
+  REMOVED
+}
+
+model TeamMember {
+  id            String           @id @default(cuid())
+  assignmentId  String
+  userId        String
+  supplierOrgId String? // consultant's own company that will be paid
+  roleTitle     String?
+  rateUnit      RateUnit         @default(DAY)
+  rate          Decimal          @db.Decimal(14, 2) // client-facing consultant rate, excl. Grvty fee
+  allocation    String? // e.g. "3 days/week"
+  plannedQuantity Decimal?       @db.Decimal(10, 2)
+  status        TeamMemberStatus @default(PROPOSED)
+  createdAt     DateTime         @default(now())
+
+  assignment  Assignment          @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  user        User                @relation(fields: [userId], references: [id])
+  supplierOrg Organization?       @relation(fields: [supplierOrgId], references: [id])
+  timeEntries TimeEntry[]
+  basisLines  InvoiceBasisLine[]
+
+  @@unique([assignmentId, userId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Confidential search agents
+// ─────────────────────────────────────────────────────────────
+
+enum SearchStatus {
+  ACTIVE
+  PAUSED
+  CLOSED
+}
+
+model ConfidentialSearch {
+  id             String       @id @default(cuid())
+  ownerId        String
+  organizationId String?
+  title          String // shown only to the owner
+  publicSummary  String       @db.Text // anonymised description shown to matched consultants
+  criteria       String       @db.Text // private, detailed needs
+  capabilities   String[]
+  status         SearchStatus @default(ACTIVE)
+  lastRunAt      DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id])
+  matches      Match[]
+}
+
+// ─────────────────────────────────────────────────────────────
+// Statement of Work, approvals & change requests
+// ─────────────────────────────────────────────────────────────
+
+enum PricingModel {
+  TIME_AND_MATERIALS
+  FIXED_MILESTONES
+}
+
+enum BillingCycle {
+  MONTHLY
+  MILESTONE
+}
+
+enum SowVersionStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  SUPERSEDED
+}
+
+model StatementOfWork {
+  id           String   @id @default(cuid())
+  assignmentId String   @unique
+  createdAt    DateTime @default(now())
+
+  assignment Assignment   @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  versions   SowVersion[]
+}
+
+model SowVersion {
+  id       String           @id @default(cuid())
+  sowId    String
+  number   Int
+  status   SowVersionStatus @default(DRAFT)
+  locale   String           @default("da")
+
+  // Full SoW content (sections) as structured JSON – see src/lib/sow.ts
+  content Json
+
+  pricingModel   PricingModel @default(TIME_AND_MATERIALS)
+  billingCycle   BillingCycle @default(MONTHLY)
+  currency       String       @default("DKK")
+  feeRate        Decimal      @db.Decimal(6, 4)
+  // Referral agreed per assignment; paid by the delivering consultants
+  referrerId     String?
+  referralPct    Decimal?     @db.Decimal(5, 2)
+  referralMonths Int?
+
+  changeRequestId String? @unique
+  contentHash     String? // SHA-256 of the locked content
+  lockedAt        DateTime?
+  createdAt       DateTime  @default(now())
+
+  sow           StatementOfWork @relation(fields: [sowId], references: [id], onDelete: Cascade)
+  approvals     SowApproval[]
+  changeRequest ChangeRequest?  @relation(fields: [changeRequestId], references: [id])
+
+  @@unique([sowId, number])
+}
+
+enum ApprovalParty {
+  CLIENT
+  CONSULTANT
+}
+
+enum SignatureMethod {
+  IN_APP // logged-in click-accept with audit data (pilot)
+  E_SIGNATURE // e.g. Penneo / DocuSign (prepared)
+  MITID // prepared
+}
+
+model SowApproval {
+  id           String          @id @default(cuid())
+  versionId    String
+  userId       String
+  party        ApprovalParty
+  method       SignatureMethod @default(IN_APP)
+  contentHash  String
+  ip           String?
+  userAgent    String?
+  externalRef  String? // e-signature provider reference
+  createdAt    DateTime        @default(now())
+
+  version SowVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  user    User       @relation(fields: [userId], references: [id])
+
+  @@unique([versionId, userId])
+}
+
+enum ChangeRequestStatus {
+  PROPOSED
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+model ChangeRequest {
+  id           String              @id @default(cuid())
+  assignmentId String
+  number       Int
+  title        String
+  description  String              @db.Text
+  deltaQuantity Decimal?           @db.Decimal(10, 2) // hours or days, per SoW unit
+  deltaBudget  Decimal?            @db.Decimal(14, 2)
+  deltaWeeks   Int?
+  status       ChangeRequestStatus @default(PROPOSED)
+  createdById  String
+  createdAt    DateTime            @default(now())
+  decidedAt    DateTime?
+
+  assignment Assignment  @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  createdBy  User        @relation(fields: [createdById], references: [id])
+  sowVersion SowVersion?
+
+  @@unique([assignmentId, number])
+}
+
+enum MilestoneStatus {
+  PLANNED
+  DELIVERED // marked as delivered by the team
+  ACCEPTED // accepted by the client – can be billed
+  BILLED
+}
+
+model Milestone {
+  id           String          @id @default(cuid())
+  assignmentId String
+  title        String
+  amount       Decimal         @db.Decimal(14, 2)
+  dueDate      DateTime?
+  status       MilestoneStatus @default(PLANNED)
+  deliveredAt  DateTime?
+  acceptedAt   DateTime?
+  acceptedById String?
+  sortOrder    Int             @default(0)
+
+  assignment Assignment     @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  basis      InvoiceBasis?
+}
+
+// ─────────────────────────────────────────────────────────────
+// Time, invoice basis, invoices, payments, payouts
+// ─────────────────────────────────────────────────────────────
+
+enum TimeEntryStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+model TimeEntry {
+  id             String          @id @default(cuid())
+  assignmentId   String
+  teamMemberId   String
+  date           DateTime        @db.Date
+  weekStart      DateTime        @db.Date // Monday of the ISO week
+  quantity       Decimal         @db.Decimal(6, 2)
+  unit           RateUnit
+  description    String?
+  status         TimeEntryStatus @default(DRAFT)
+  submittedAt    DateTime?
+  approvedById   String?
+  approvedAt     DateTime?
+  rejectionReason String?
+  invoiceBasisId String?
+  remindersSent  Int             @default(0)
+  lastReminderAt DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  assignment   Assignment    @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  teamMember   TeamMember    @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
+  approvedBy   User?         @relation("TimeApprover", fields: [approvedById], references: [id])
+  invoiceBasis InvoiceBasis? @relation(fields: [invoiceBasisId], references: [id])
+
+  @@index([assignmentId, weekStart])
+}
+
+enum InvoiceBasisStatus {
+  DRAFT
+  PENDING_CLIENT_APPROVAL
+  APPROVED // approved by client – may be invoiced
+  INVOICED
+  PAID // client has paid
+  SETTLED // consultants and referrers paid out
+  CANCELLED
+}
+
+model InvoiceBasis {
+  id           String             @id @default(cuid())
+  reference    String             @unique
+  assignmentId String
+  periodStart  DateTime?          @db.Date
+  periodEnd    DateTime?          @db.Date
+  milestoneId  String?            @unique
+  currency     String
+  status       InvoiceBasisStatus @default(DRAFT)
+
+  // Amounts excl. VAT
+  consultantAmount Decimal @db.Decimal(14, 2) // sum of consultant fees (cash part)
+  feeRate          Decimal @db.Decimal(6, 4)
+  feeAmount        Decimal @db.Decimal(14, 2) // Grvty fee, added on top
+  clientTotal      Decimal @db.Decimal(14, 2) // consultantAmount + feeAmount
+  referralAmount   Decimal @db.Decimal(14, 2) // deducted from consultants
+  equityNote       String? // recorded non-cash compensation – never counted as cash
+
+  remindersSent   Int       @default(0)
+  lastReminderAt  DateTime?
+  approvedById    String?
+  approvedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  assignment  Assignment         @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  milestone   Milestone?         @relation(fields: [milestoneId], references: [id])
+  approvedBy  User?              @relation("InvoiceBasisApprover", fields: [approvedById], references: [id])
+  lines       InvoiceBasisLine[]
+  timeEntries TimeEntry[]
+  invoice     Invoice?
+  payouts     Payout[]
+  ledger      LedgerEntry[]
+}
+
+model InvoiceBasisLine {
+  id             String   @id @default(cuid())
+  invoiceBasisId String
+  teamMemberId   String?
+  description    String
+  quantity       Decimal  @db.Decimal(10, 2)
+  unit           RateUnit
+  rate           Decimal  @db.Decimal(14, 2)
+  amount         Decimal  @db.Decimal(14, 2) // cash amount billed for this consultant
+  referralAmount Decimal  @db.Decimal(14, 2) // deducted from this consultant
+  netToConsultant Decimal @db.Decimal(14, 2)
+
+  invoiceBasis InvoiceBasis @relation(fields: [invoiceBasisId], references: [id], onDelete: Cascade)
+  teamMember   TeamMember?  @relation(fields: [teamMemberId], references: [id])
+}
+
+enum ExternalSystem {
+  MANUAL
+  ECONOMIC
+  DINERO
+  STRIPE
+}
+
+enum InvoiceStatus {
+  ISSUED
+  PAID
+  CREDITED
+}
+
+model Invoice {
+  id             String         @id @default(cuid())
+  invoiceBasisId String         @unique
+  system         ExternalSystem @default(MANUAL)
+  externalRef    String? // invoice number / id in the external system
+  issuedAt       DateTime       @default(now())
+  dueAt          DateTime?
+  status         InvoiceStatus  @default(ISSUED)
+  createdAt      DateTime       @default(now())
+
+  invoiceBasis InvoiceBasis @relation(fields: [invoiceBasisId], references: [id], onDelete: Cascade)
+  payments     Payment[]
+}
+
+model Payment {
+  id          String         @id @default(cuid())
+  invoiceId   String
+  amount      Decimal        @db.Decimal(14, 2)
+  currency    String
+  receivedAt  DateTime
+  system      ExternalSystem @default(MANUAL)
+  externalRef String?
+  createdAt   DateTime       @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+}
+
+enum PayoutKind {
+  CONSULTANT
+  REFERRAL
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+}
+
+model Payout {
+  id              String         @id @default(cuid())
+  invoiceBasisId  String
+  kind            PayoutKind
+  recipientUserId String
+  recipientOrgId  String?
+  amount          Decimal        @db.Decimal(14, 2)
+  currency        String
+  status          PayoutStatus   @default(PENDING)
+  paidAt          DateTime?
+  system          ExternalSystem @default(MANUAL)
+  externalRef     String?
+  createdAt       DateTime       @default(now())
+
+  invoiceBasis InvoiceBasis  @relation(fields: [invoiceBasisId], references: [id], onDelete: Cascade)
+  recipient    User          @relation(fields: [recipientUserId], references: [id])
+  recipientOrg Organization? @relation(fields: [recipientOrgId], references: [id])
+}
+
+enum LedgerAccount {
+  CLIENT_RECEIVABLE
+  PLATFORM_FEE
+  CONSULTANT_PAYABLE
+  REFERRAL_PAYABLE
+}
+
+// Double-entry-ready ledger. Pilot: entries are written when a basis is approved.
+model LedgerEntry {
+  id             String        @id @default(cuid())
+  invoiceBasisId String
+  account        LedgerAccount
+  amount         Decimal       @db.Decimal(14, 2) // positive = debit, negative = credit
+  currency       String
+  userId         String?
+  memo           String?
+  createdAt      DateTime      @default(now())
+
+  invoiceBasis InvoiceBasis @relation(fields: [invoiceBasisId], references: [id], onDelete: Cascade)
+}
+
+// ─────────────────────────────────────────────────────────────
+// Messaging & notifications
+// ─────────────────────────────────────────────────────────────
+
+model Thread {
+  id           String   @id @default(cuid())
+  assignmentId String?
+  matchId      String?
+  subject      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assignment   Assignment?         @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  match        Match?              @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  participants ThreadParticipant[]
+  messages     Message[]
+}
+
+model ThreadParticipant {
+  id         String    @id @default(cuid())
+  threadId   String
+  userId     String
+  lastReadAt DateTime?
+
+  thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([threadId, userId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  threadId  String
+  senderId  String
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender User   @relation(fields: [senderId], references: [id])
+
+  @@index([threadId, createdAt])
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  userId      String
+  type        String
+  title       String
+  body        String?
+  link        String?
+  readAt      DateTime?
+  emailSentAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Reputation
+// ─────────────────────────────────────────────────────────────
+
+model Feedback {
+  id           String   @id @default(cuid())
+  assignmentId String
+  authorId     String
+  subjectId    String
+  rating       Int // 1-5
+  comment      String?  @db.Text
+  createdAt    DateTime @default(now())
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  author     User       @relation("FeedbackAuthor", fields: [authorId], references: [id])
+  subject    User       @relation("FeedbackSubject", fields: [subjectId], references: [id])
+
+  @@unique([assignmentId, authorId, subjectId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Legal, settings & audit
+// ─────────────────────────────────────────────────────────────
+
+enum LegalDocumentKind {
+  TERMS
+  PRIVACY
+  DPA
+  SOW_TEMPLATE
+  NDA
+  COOKIES
+}
+
+model LegalDocument {
+  id          String            @id @default(cuid())
+  kind        LegalDocumentKind
+  locale      String
+  version     Int
+  title       String
+  content     String            @db.Text // Markdown
+  isDraft     Boolean           @default(true) // "Udkast – skal gennemgås af advokat"
+  publishedAt DateTime?
+  createdAt   DateTime          @default(now())
+
+  acceptances LegalAcceptance[]
+
+  @@unique([kind, locale, version])
+}
+
+model LegalAcceptance {
+  id         String   @id @default(cuid())
+  userId     String
+  documentId String
+  ip         String?
+  acceptedAt DateTime @default(now())
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document LegalDocument @relation(fields: [documentId], references: [id])
+
+  @@unique([userId, documentId])
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+}

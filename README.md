@@ -49,7 +49,6 @@ docker compose up --build
 
 - App: http://localhost:3000
 - E-mails (også login-links): http://localhost:8025 (Mailpit)
-- Fillagring (MinIO): http://localhost:9001
 
 Log ind med den e-mail, der står i `ADMIN_EMAILS` (standard `founder@example.com`). Den bliver automatisk admin.
 

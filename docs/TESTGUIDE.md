@@ -175,7 +175,7 @@ Fordi alle e-mails lander i testpostkassen, kan du bruge **opdigtede e-mails** t
 | Problem | Løsning |
 |---|---|
 | `docker: command not found` | Docker Desktop er ikke installeret eller ikke startet. |
-| `port is already allocated` | Et andet program bruger port 3000, 5432, 8025 eller 9000. Luk det, eller genstart computeren. |
+| `port is already allocated` | Et andet program bruger port 3000, 5432 eller 8025. Luk det, eller genstart computeren. |
 | Login-linket kommer ikke | Kig i testpostkassen http://localhost:8025 – mails sendes aldrig til din rigtige indbakke. |
 | "Linket er udløbet" | Login-links virker i 30 minutter og kun én gang. Bestil et nyt. |
 | Mistet to-faktor-koden | Nulstil med `docker compose down -v` (sletter alle testdata). |

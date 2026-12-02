@@ -37,7 +37,14 @@ export async function storeFile(ownerId: string, file: File, purpose: string) {
   const key = `${purpose.toLowerCase()}/${ownerId}/${randomToken(12)}.${ALLOWED_UPLOADS[file.type]}`;
   if (driver === "s3") {
     await s3Client().send(
-      new PutObjectCommand({ Bucket: bucket(), Key: key, Body: data, ContentType: file.type, ServerSideEncryption: "AES256" }),
+      new PutObjectCommand({
+        Bucket: bucket(),
+        Key: key,
+        Body: data,
+        ContentType: file.type,
+        // Server-side encryption; set S3_SSE=none for local MinIO without a KMS.
+        ...(process.env.S3_SSE === "none" ? {} : { ServerSideEncryption: "AES256" as const }),
+      }),
     );
   } else {
     const p = path.join(localRoot, key);

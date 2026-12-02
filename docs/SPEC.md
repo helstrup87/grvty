@@ -1,6 +1,6 @@
 # Grvty – kravspecifikation for pilot (v1)
 
-> Status: udkast til godkendelse · udarbejdet ud fra founder-præsentationen og afklaringsdialogen.
+> Status: godkendt og implementeret i pilot v1 · udarbejdet ud fra founder-præsentationen og afklaringsdialogen.
 > Formål: en **rigtig pilot**, hvor founderen og de første kuraterede medlemmer gennemfører rigtige opgaver,
 > så "Phase 01 – Prove the exchange" kan bevises med rigtige transaktioner.
 

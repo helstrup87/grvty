@@ -3,7 +3,6 @@
  * Standard templates support the process; they do not replace legal review.
  */
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import type { Prisma } from "@prisma/client";
 import { sha256, stableStringify } from "./crypto";
 import { formatMoney, formatNumber } from "./money";
 import type { AssignmentFull } from "./assignments";

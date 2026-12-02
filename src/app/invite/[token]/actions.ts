@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { acceptLegal } from "@/lib/legal";
 import { audit } from "@/lib/audit";
+import { linkPendingAssignments } from "@/lib/assignments";
 import { notify, platformAdmins } from "@/lib/notify";
 
 export async function acceptInvitation(formData: FormData) {
@@ -17,6 +18,7 @@ export async function acceptInvitation(formData: FormData) {
   if (formData.get("acceptTerms") !== "on") redirect(`/invite/${token}?error=terms`);
   const name = String(formData.get("name") ?? "").trim() || user.name;
   const locale = await getLocale();
+  let newOrgId: string | null = null;
 
   await db.$transaction(async (tx) => {
     if (inv.organizationId) {
@@ -49,7 +51,7 @@ export async function acceptInvitation(formData: FormData) {
       if (inv.accountType === "CLIENT" && !user.memberships.some((m) => m.organization.type === "CLIENT")) {
         const companyName = String(formData.get("companyName") ?? "").trim();
         if (companyName) {
-          await tx.organization.create({
+          const org = await tx.organization.create({
             data: {
               type: "CLIENT",
               name: companyName,
@@ -57,11 +59,13 @@ export async function acceptInvitation(formData: FormData) {
               memberships: { create: { userId: user.id, roles: ["OWNER", "MANAGER", "APPROVER", "FINANCE"] } },
             },
           });
+          newOrgId = org.id;
         }
       }
     }
     await tx.invitation.update({ where: { id: inv.id }, data: { status: "ACCEPTED", acceptedById: user.id } });
   });
+  if (newOrgId) await linkPendingAssignments(user.email, newOrgId);
   await acceptLegal(user.id, ["TERMS", "PRIVACY"], locale);
   await audit(user.id, "invitation.accepted", "Invitation", inv.id);
   await notify(inv.invitedById, "invitation.accepted", {

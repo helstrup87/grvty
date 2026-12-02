@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/session";
-import { AdminTabs } from "./tabs";
+import { TabNav } from "@/components/tab-nav";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
@@ -8,7 +8,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div>
       <div className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-lilac">Grvty admin</div>
-      <AdminTabs
+      <TabNav
+        base="/admin"
         items={[
           { href: "/admin", label: t("tabs.overview") },
           { href: "/admin/members", label: t("tabs.members") },

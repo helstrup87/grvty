@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { acceptLegal } from "@/lib/legal";
 import { audit } from "@/lib/audit";
+import { linkPendingAssignments } from "@/lib/assignments";
 import { notify, platformAdmins } from "@/lib/notify";
 
 const schema = z.object({
@@ -24,6 +25,7 @@ export async function submitApplication(formData: FormData) {
   const d = parsed.data;
   if (d.accountType === "CLIENT" && !d.companyName) redirect("/welcome?error=company");
   const locale = await getLocale();
+  let newOrgId: string | null = null;
 
   await db.$transaction(async (tx) => {
     await tx.user.update({
@@ -36,7 +38,7 @@ export async function submitApplication(formData: FormData) {
       },
     });
     if (d.accountType === "CLIENT" && !user.memberships.some((m) => m.organization.type === "CLIENT")) {
-      await tx.organization.create({
+      const org = await tx.organization.create({
         data: {
           type: "CLIENT",
           name: d.companyName!,
@@ -44,8 +46,10 @@ export async function submitApplication(formData: FormData) {
           memberships: { create: { userId: user.id, roles: ["OWNER", "MANAGER", "APPROVER", "FINANCE"] } },
         },
       });
+      newOrgId = org.id;
     }
   });
+  if (newOrgId) await linkPendingAssignments(user.email, newOrgId);
   await acceptLegal(user.id, ["TERMS", "PRIVACY"], locale);
   await audit(user.id, "user.applied", "User", user.id, { accountType: d.accountType });
 

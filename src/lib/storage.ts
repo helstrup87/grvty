@@ -4,7 +4,7 @@ import { GetObjectCommand, PutObjectCommand, DeleteObjectCommand, S3Client } fro
 import { randomToken } from "./crypto";
 import { db } from "./db";
 
-const driver = process.env.STORAGE_DRIVER === "s3" ? "s3" : "local";
+const driver = process.env.STORAGE_DRIVER === "s3" ? "s3" : process.env.STORAGE_DRIVER === "db" ? "db" : "local";
 const localRoot = path.resolve(process.cwd(), "uploads");
 
 let s3: S3Client | null = null;
@@ -35,7 +35,9 @@ export async function storeFile(ownerId: string, file: File, purpose: string) {
   if (file.size > MAX_UPLOAD_BYTES) throw new Error("File too large (max 10 MB)");
   const data = Buffer.from(await file.arrayBuffer());
   const key = `${purpose.toLowerCase()}/${ownerId}/${randomToken(12)}.${ALLOWED_UPLOADS[file.type]}`;
-  if (driver === "s3") {
+  if (driver === "db") {
+    // stored in the StoredFile row below
+  } else if (driver === "s3") {
     await s3Client().send(
       new PutObjectCommand({
         Bucket: bucket(),
@@ -52,12 +54,24 @@ export async function storeFile(ownerId: string, file: File, purpose: string) {
     await fs.writeFile(p, data);
   }
   const record = await db.storedFile.create({
-    data: { ownerId, key, filename: file.name.slice(0, 200), mimeType: file.type, size: file.size, purpose },
+    data: {
+      ownerId,
+      key,
+      filename: file.name.slice(0, 200),
+      mimeType: file.type,
+      size: file.size,
+      purpose,
+      ...(driver === "db" ? { data: new Uint8Array(data) } : {}),
+    },
   });
   return { record, data };
 }
 
 export async function readFile(key: string): Promise<Buffer> {
+  if (driver === "db") {
+    const f = await db.storedFile.findUniqueOrThrow({ where: { key }, select: { data: true } });
+    return Buffer.from(f.data ?? new Uint8Array());
+  }
   if (driver === "s3") {
     const res = await s3Client().send(new GetObjectCommand({ Bucket: bucket(), Key: key }));
     return Buffer.from(await res.Body!.transformToByteArray());
@@ -68,6 +82,7 @@ export async function readFile(key: string): Promise<Buffer> {
 }
 
 export async function deleteFile(key: string) {
+  if (driver === "db") return; // removed together with the StoredFile row
   if (driver === "s3") await s3Client().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
   else await fs.rm(path.join(localRoot, key), { force: true });
 }

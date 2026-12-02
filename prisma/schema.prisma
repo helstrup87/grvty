@@ -314,6 +314,8 @@ model StoredFile {
   mimeType  String
   size      Int
   purpose   String // CV | CERTIFICATION | SOW_PDF | OTHER
+  // File content when STORAGE_DRIVER=db (simple hosting without object storage)
+  data      Bytes?
   createdAt DateTime @default(now())
 
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)

@@ -95,7 +95,8 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://<host>/api/cron/search-agen
 
 ## Dokumentation
 
-- [docs/TESTGUIDE.md](docs/TESTGUIDE.md) – trin-for-trin guide til at teste platformen
+- [docs/TESTGUIDE.md](docs/TESTGUIDE.md) – trin-for-trin guide til at teste platformen lokalt
+- [docs/HOSTING.md](docs/HOSTING.md) – læg Grvty på nettet (app.grvty.dk på Render + Brevo)
 - [docs/SPEC.md](docs/SPEC.md) – kravspecifikation for piloten
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – arkitektur, datamodel og vigtige regler
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) – drift på EU-hostede tjenester

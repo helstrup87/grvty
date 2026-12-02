@@ -1,0 +1,20 @@
+name: Scheduled jobs
+# Calls Grvty's daily jobs (approval reminders and confidential search agents).
+# Requires repository secrets APP_URL (e.g. https://app.grvty.dk) and CRON_SECRET.
+on:
+  schedule:
+    - cron: "15 6 * * *" # daily 06:15 UTC
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run jobs
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then echo "APP_URL/CRON_SECRET not set – skipping"; exit 0; fi
+          curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/reminders"
+          curl -fsS -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/search-agents"

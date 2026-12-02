@@ -51,6 +51,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (existing && (existing.status === "SUSPENDED" || existing.deletedAt)) return false;
       return true;
     },
+    // Always redirect to the public APP_URL – never to the container's internal address.
+    async redirect({ url, baseUrl }) {
+      const base = (process.env.APP_URL ?? baseUrl).replace(/\/$/, "");
+      if (url.startsWith("/")) return `${base}${url}`;
+      try {
+        const u = new URL(url);
+        return `${base}${u.pathname}${u.search}`;
+      } catch {
+        return base;
+      }
+    },
     async session({ session, user }) {
       session.user.id = user.id;
       return session;

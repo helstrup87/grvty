@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <p className="mt-2 text-sm text-ink-3">{t("loginSubtitle")}</p>
         {error && (
           <div className="mt-4">
-            <Notice tone="pink">{t("errorGeneric")}</Notice>
+            <Notice tone="pink">{error === "Verification" ? t("errorVerification") : t("errorGeneric")}</Notice>
           </div>
         )}
         <form action={emailSignIn} className="mt-6 space-y-4">

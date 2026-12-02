@@ -66,6 +66,7 @@ export const en: Messages = {
     checkEmailBody: "We've sent you a sign-in link. It is valid for 30 minutes.",
     newHere: "New to Grvty? Sign in with your e-mail – you can apply for membership afterwards.",
     errorGeneric: "Sign-in failed. Try again or contact Grvty.",
+    errorVerification: "The sign-in link has already been used or has expired. Request a new link below.",
     accountClosed: "Your account is closed or suspended. Contact Grvty if you believe this is a mistake.",
   },
   welcome: {

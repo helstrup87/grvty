@@ -8,6 +8,10 @@ import { db } from "./db";
 import { env } from "./env";
 import { emailLayout, sendEmail } from "./email";
 
+// Auth.js builds redirect URLs from the incoming request. Inside a container the server
+// listens on 0.0.0.0, which would leak into redirects – so always use the public APP_URL.
+if (!process.env.AUTH_URL && process.env.APP_URL) process.env.AUTH_URL = process.env.APP_URL;
+
 const providers: Provider[] = [
   Nodemailer({
     server: env.emailServer,

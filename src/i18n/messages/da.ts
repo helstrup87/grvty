@@ -64,6 +64,7 @@ export const da = {
     checkEmailBody: "Vi har sendt et login-link. Linket virker i 30 minutter.",
     newHere: "Ny på Grvty? Log ind med din e-mail – så kan du ansøge om optagelse bagefter.",
     errorGeneric: "Login mislykkedes. Prøv igen eller kontakt Grvty.",
+    errorVerification: "Login-linket er allerede brugt eller udløbet. Bestil et nyt link herunder.",
     accountClosed: "Din konto er lukket eller suspenderet. Kontakt Grvty, hvis du mener, det er en fejl.",
   },
   welcome: {

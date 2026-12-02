@@ -28,6 +28,7 @@ services:
     volumes: [uploads:/app/uploads]
     environment:
       APP_URL: http://localhost:3000
+      AUTH_URL: http://localhost:3000
       DATABASE_URL: postgresql://grvty:grvty@db:5432/grvty?schema=public
       AUTH_SECRET: ${AUTH_SECRET:-local-dev-secret-change-me}
       AUTH_TRUST_HOST: "true"

@@ -68,6 +68,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   events: {
+    // E-mails in ADMIN_EMAILS become admins – also existing users (e.g. if the variable was set later).
+    async signIn({ user }) {
+      if (!user.id || !user.email || !env.adminEmails.includes(user.email.toLowerCase())) return;
+      const u = await db.user.findUnique({ where: { id: user.id } });
+      if (u && !u.isAdmin) {
+        await db.user.update({
+          where: { id: u.id },
+          data: { isAdmin: true, ...(u.status !== "APPROVED" ? { status: "APPROVED", approvedAt: new Date() } : {}) },
+        });
+      }
+    },
     async createUser({ user }) {
       if (!user.id || !user.email) return;
       const email = user.email.toLowerCase();

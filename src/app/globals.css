@@ -1,79 +1,112 @@
 @import "tailwindcss";
 
-/* Grvty visual identity – taken from the founder presentation */
+/*
+ * Grvty design tokens – the source of truth is DESIGN.md (frontmatter).
+ * Keep this file in sync with it. Visual authority: the investor presentation.
+ */
 @theme {
   --color-space: #020207;
-  --color-surface: #120c2b;
-  --color-surface-2: #1a1340;
+  --color-surface: #0e0a22;
+  --color-surface-2: #15103a;
+  --color-surface-3: #1c1548;
   --color-deep: #2b1880;
   --color-violet: #6e3bff;
+  --color-violet-tile: #5a2ee8;
   --color-cyan: #4fe3ff;
+  --color-ice: #a8f1ff;
   --color-lilac: #c9bdff;
   --color-pink: #ff6fd8;
-  --color-ice: #a8f1ff;
-  --color-mist: #daddf0;
   --color-ink: #ffffff;
   --color-ink-2: #daddf0;
-  --color-ink-3: rgb(218 221 240 / 0.62);
-  --color-ink-4: rgb(218 221 240 / 0.36);
-  --color-line: rgb(255 255 255 / 0.1);
-  --color-line-2: rgb(255 255 255 / 0.18);
+  --color-ink-3: rgb(218 221 240 / 0.72);
+  --color-ink-4: rgb(218 221 240 / 0.5);
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-2: rgb(255 255 255 / 0.16);
+  --color-success: #5be3b0;
+  --color-warning: #ffc86b;
+  --color-danger: #ff6b8b;
 
   --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-jakarta), "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 18px;
 }
 
 @layer base {
   html {
     color-scheme: dark;
+    accent-color: #6e3bff;
   }
   body {
     background:
-      radial-gradient(1200px 600px at 85% -10%, rgb(110 59 255 / 0.18), transparent 60%),
-      radial-gradient(900px 500px at -10% 110%, rgb(79 227 255 / 0.08), transparent 60%),
+      radial-gradient(1200px 600px at 85% -10%, rgb(110 59 255 / 0.12), transparent 60%),
       var(--color-space);
     color: var(--color-ink-2);
     font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
     min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
   }
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
     color: var(--color-ink);
     letter-spacing: -0.02em;
+    font-weight: 700;
+    text-wrap: balance;
   }
   a {
     color: inherit;
   }
   ::selection {
-    background: rgb(110 59 255 / 0.5);
+    background: rgb(110 59 255 / 0.55);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.85);
   }
 }
 
-@utility grad-text {
-  background: linear-gradient(100deg, #6e3bff, #4fe3ff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* ── Primitive utilities (see DESIGN.md › Components) ───────────────── */
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+@utility kw {
+  color: var(--color-lilac);
 }
 @utility grad-bg {
   background: linear-gradient(100deg, #6e3bff, #4fe3ff);
 }
 @utility card {
-  @apply rounded-2xl border border-line bg-surface/80 p-6 backdrop-blur;
+  @apply rounded-[18px] border border-line bg-surface p-[22px];
+}
+@utility card-inset {
+  @apply rounded-2xl border border-line bg-surface-2 p-[18px];
 }
 @utility input {
-  @apply w-full rounded-xl border border-line-2 bg-space/60 px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-4 outline-none transition focus:border-violet focus:ring-2 focus:ring-violet/30;
+  @apply h-[38px] w-full rounded-xl border border-line-2 bg-surface px-3 text-sm text-ink placeholder:text-ink-4 outline-none transition focus:border-transparent focus:ring-2 focus:ring-cyan;
 }
 @utility label {
-  @apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-ink-3;
+  @apply mb-1.5 block text-xs font-semibold text-ink-3;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-45;
 }
 @utility btn-primary {
-  @apply btn grad-bg text-white shadow-[0_8px_30px_-10px_rgba(110,59,255,0.8)] hover:brightness-110;
+  @apply btn grad-bg text-white shadow-[0_6px_20px_-8px_rgba(110,59,255,0.9)] hover:brightness-110;
 }
 @utility btn-secondary {
   @apply btn border border-line-2 bg-surface-2 text-ink hover:border-lilac/50;
@@ -82,15 +115,22 @@
   @apply btn text-ink-3 hover:bg-surface-2 hover:text-ink;
 }
 @utility btn-danger {
-  @apply btn border border-pink/40 bg-pink/10 text-pink hover:bg-pink/20;
+  @apply btn border border-danger/50 bg-danger/10 text-danger hover:bg-danger/20;
 }
 
 @layer components {
+  textarea.input {
+    @apply h-auto py-2.5;
+  }
+  select.input {
+    @apply pr-8;
+  }
   .table {
     @apply w-full text-left text-sm;
+    font-variant-numeric: tabular-nums;
   }
   .table th {
-    @apply border-b border-line px-3 py-2 text-xs font-medium uppercase tracking-wider text-ink-3;
+    @apply border-b border-line px-3 py-2 text-xs font-semibold text-ink-4;
   }
   .table td {
     @apply border-b border-line px-3 py-2.5 align-top;
@@ -112,5 +152,104 @@
   }
   .prose-grvty ol {
     @apply list-decimal space-y-1 pl-5;
+  }
+
+  /* Signature: the Grvty ring (logo mark, empty states, brand moments) */
+  .ring-mark {
+    border-radius: 9999px;
+    background: conic-gradient(from 200deg, #6e3bff, #4fe3ff, #ff6fd8, #6e3bff);
+    -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%);
+    mask: radial-gradient(circle, transparent 58%, #000 60%);
+  }
+
+  /* Signature: day tiles (week planner, 4-week calendar) */
+  .day-consulting {
+    background: linear-gradient(160deg, #5a2ee8, #3a1fa8);
+    border-color: transparent;
+    color: #fff;
+  }
+  .day-fractional {
+    background: linear-gradient(160deg, rgb(79 227 255 / 0.22), rgb(79 227 255 / 0.06));
+    border-color: rgb(79 227 255 / 0.5);
+    color: #fff;
+  }
+  .day-equity {
+    background: repeating-linear-gradient(135deg, rgb(110 59 255 / 0.3) 0 6px, rgb(110 59 255 / 0.12) 6px 12px);
+    border-color: rgb(110 59 255 / 0.55);
+    color: var(--color-lilac);
+  }
+  .day-free {
+    border-style: dashed;
+    color: var(--color-ink-4);
+  }
+  .day-open {
+    border-style: dashed;
+    border-color: rgb(79 227 255 / 0.5);
+    color: var(--color-ice);
+  }
+  .day-off {
+    background: rgb(255 111 216 / 0.07);
+    border-color: rgb(255 111 216 / 0.3);
+    color: var(--color-pink);
+  }
+
+  /* Brand moments only: deep space with stars and the large ring */
+  .space-stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      radial-gradient(1px 1px at 12% 18%, #fff8, transparent 60%),
+      radial-gradient(1px 1px at 78% 12%, #fff6, transparent 60%),
+      radial-gradient(1.5px 1.5px at 64% 72%, #fff9, transparent 60%),
+      radial-gradient(1px 1px at 30% 84%, #fff5, transparent 60%),
+      radial-gradient(1px 1px at 90% 58%, #fff7, transparent 60%),
+      radial-gradient(1px 1px at 46% 40%, #fff4, transparent 60%),
+      radial-gradient(900px 500px at 70% 10%, rgb(110 59 255 / 0.18), transparent 60%),
+      var(--color-space);
+  }
+  .space-ring {
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    border: 64px solid transparent;
+    background: conic-gradient(from 210deg, #6e3bff, #4fe3ff 30%, #ff6fd8 60%, #6e3bff) border-box;
+    -webkit-mask:
+      linear-gradient(#000 0 0) padding-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    filter: blur(6px);
+    opacity: 0.55;
+    animation: ring-drift 24s ease-in-out infinite alternate;
+  }
+  @keyframes ring-drift {
+    from {
+      transform: rotate(-16deg) scale(1);
+    }
+    to {
+      transform: rotate(-8deg) scale(1.03);
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+      filter: blur(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+  }
+  .celebrate {
+    animation: rise-in 0.6s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .space-ring,
+    .celebrate {
+      animation: none;
+    }
   }
 }

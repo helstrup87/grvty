@@ -1,3 +1,7 @@
+/**
+ * Grvty base UI primitives. Follow DESIGN.md: headings are a white sentence plus one
+ * lilac keyword, no eyebrow labels, no gradient text, status colours only where they mean something.
+ */
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -5,36 +9,52 @@ export function cn(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
+/** Page title: `title` in white, optional `keyword` in lilac ("Din tid. Dine vilkår."). */
 export function PageHeader({
   title,
+  keyword,
   subtitle,
   actions,
-  eyebrow,
+  compact,
 }: {
   title: ReactNode;
+  keyword?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
-  eyebrow?: ReactNode;
+  compact?: boolean;
 }) {
   return (
-    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        {eyebrow && <div className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-lilac">{eyebrow}</div>}
-        <h1 className="text-3xl font-bold">{title}</h1>
-        {subtitle && <p className="mt-2 max-w-2xl text-sm text-ink-3">{subtitle}</p>}
+    <div className={cn(compact ? "mb-0" : "mb-7", "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between")}>
+      <div className="min-w-0">
+        <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.035em] sm:text-[34px]">
+          {title} {keyword && <span className="kw">{keyword}</span>}
+        </h1>
+        {subtitle && <p className="mt-1.5 max-w-2xl text-sm text-ink-3">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }
 
-export function Card({ children, className, title, actions }: { children: ReactNode; className?: string; title?: ReactNode; actions?: ReactNode }) {
+export function Card({
+  children,
+  className,
+  title,
+  actions,
+  id,
+}: {
+  children: ReactNode;
+  className?: string;
+  title?: ReactNode;
+  actions?: ReactNode;
+  id?: string;
+}) {
   return (
-    <section className={cn("card", className)}>
+    <section id={id} className={cn("card", className)}>
       {(title || actions) && (
-        <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="text-base font-semibold">{title}</h2>}
-          {actions}
+        <div className="mb-4 flex items-center gap-3">
+          {title && <h2 className="text-base font-bold tracking-[-0.01em]">{title}</h2>}
+          {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
         </div>
       )}
       {children}
@@ -43,20 +63,34 @@ export function Card({ children, className, title, actions }: { children: ReactN
 }
 
 const badgeTones = {
-  neutral: "border-line-2 bg-surface-2 text-ink-2",
-  violet: "border-violet/40 bg-violet/15 text-lilac",
-  cyan: "border-cyan/40 bg-cyan/10 text-cyan",
+  neutral: "border-line-2 text-ink-2",
+  violet: "border-violet/50 bg-violet/15 text-lilac",
+  cyan: "border-cyan/45 bg-cyan/10 text-ice",
   pink: "border-pink/40 bg-pink/10 text-pink",
-  green: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
-  amber: "border-amber-400/40 bg-amber-400/10 text-amber-300",
+  green: "border-success/45 bg-success/10 text-success",
+  amber: "border-warning/45 bg-warning/10 text-warning",
+  red: "border-danger/45 bg-danger/10 text-danger",
 } as const;
+export type BadgeTone = keyof typeof badgeTones;
 
-export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: keyof typeof badgeTones }) {
+export function Badge({ children, tone = "neutral", className }: { children: ReactNode; tone?: BadgeTone; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium", badgeTones[tone])}>
+    <span
+      className={cn(
+        "inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[11.5px] font-semibold",
+        badgeTones[tone],
+        className,
+      )}
+    >
       {children}
     </span>
   );
+}
+
+/** Small count bubble used in navigation and tabs. */
+export function Count({ n }: { n?: number }) {
+  if (!n) return null;
+  return <span className="ml-auto rounded-full bg-violet px-1.5 text-[11px] font-bold leading-[18px] text-white">{n}</span>;
 }
 
 export function Field({ label, children, hint, htmlFor }: { label: ReactNode; children: ReactNode; hint?: ReactNode; htmlFor?: string }) {
@@ -71,31 +105,50 @@ export function Field({ label, children, hint, htmlFor }: { label: ReactNode; ch
   );
 }
 
-export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
+/** Empty state: small ring, one sentence, one action. */
+export function Empty({ children, action, title }: { children: ReactNode; action?: ReactNode; title?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line-2 p-8 text-center text-sm text-ink-3">
-      <p>{children}</p>
+    <div className="flex flex-col items-center px-6 py-8 text-center">
+      <span className="ring-mark mb-3 h-10 w-10" aria-hidden />
+      {title && <div className="font-semibold text-ink">{title}</div>}
+      <p className="max-w-sm text-sm text-ink-3">{children}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
-export function Notice({ children, tone = "violet" }: { children: ReactNode; tone?: "violet" | "pink" | "cyan" | "amber" }) {
+export function Notice({ children, tone = "violet" }: { children: ReactNode; tone?: "violet" | "pink" | "cyan" | "amber" | "green" }) {
   const tones = {
     violet: "border-violet/40 bg-violet/10 text-lilac",
-    pink: "border-pink/40 bg-pink/10 text-pink",
+    pink: "border-danger/40 bg-danger/10 text-danger",
     cyan: "border-cyan/40 bg-cyan/10 text-ice",
-    amber: "border-amber-400/40 bg-amber-400/10 text-amber-200",
+    amber: "border-warning/40 bg-warning/10 text-warning",
+    green: "border-success/40 bg-success/10 text-success",
   };
   return <div className={cn("rounded-xl border px-4 py-3 text-sm", tones[tone])}>{children}</div>;
 }
 
-export function Stat({ label, value, hint }: { label: ReactNode; value: ReactNode; hint?: ReactNode }) {
+/** Brand moment: a short celebration with the ring (first match, approved SoW, payout). */
+export function Celebrate({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
-    <div className="card">
-      <div className="text-xs uppercase tracking-wider text-ink-3">{label}</div>
-      <div className="mt-2 font-display text-2xl font-bold text-ink">{value}</div>
-      {hint && <div className="mt-1 text-xs text-ink-4">{hint}</div>}
+    <div className="celebrate flex items-center gap-4 rounded-2xl border border-violet/40 bg-[linear-gradient(110deg,rgb(110_59_255/0.22),rgb(14_10_34/1)_60%)] px-5 py-4">
+      <span className="ring-mark h-10 w-10 shrink-0" aria-hidden />
+      <div>
+        <div className="font-bold text-ink">{title}</div>
+        {children && <div className="text-sm text-ink-3">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Stat({ label, value, hint, tone }: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: "ice" | "lilac" }) {
+  return (
+    <div>
+      <div className="mb-1.5 text-xs text-ink-4">{label}</div>
+      <div className={cn("num text-[30px] font-extrabold leading-none tracking-[-0.03em]", tone === "ice" ? "text-ice" : tone === "lilac" ? "text-lilac" : "text-ink")}>
+        {value}
+      </div>
+      {hint && <div className="mt-1.5 text-xs text-ink-4">{hint}</div>}
     </div>
   );
 }
@@ -120,7 +173,12 @@ export function Tabs({ items, active }: { items: { href: string; label: ReactNod
 }
 
 export function Logo({ className }: { className?: string }) {
-  return <span className={cn("font-display text-2xl font-bold tracking-tight text-ink", className)}>grvty</span>;
+  return (
+    <span className={cn("inline-flex items-center gap-2.5 text-[21px] font-extrabold tracking-[-0.04em] text-ink", className)}>
+      <span className="ring-mark h-[22px] w-[22px]" aria-hidden />
+      grvty
+    </span>
+  );
 }
 
 export function ProvenanceBadge({ source, labels }: { source?: string; labels: { VERIFIED: string; AI: string; SELF: string } }) {

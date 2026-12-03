@@ -1,95 +1,251 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import {
+  Home,
+  Briefcase,
+  Clock,
+  Orbit,
+  LayoutGrid,
+  Lock,
+  Coins,
+  Gift,
+  UserRound,
+  MessageCircle,
+  CheckCheck,
+  Users,
+  Building2,
+  ShieldCheck,
+  Bell,
+  Plus,
+  Sparkles,
+} from "lucide-react";
+import type { ReactNode } from "react";
 import { getCurrentUser } from "@/lib/session";
+import { allNextSteps } from "@/lib/next-steps";
 import { db } from "@/lib/db";
 import { Logo } from "@/components/ui";
 import { LocaleSwitcher } from "@/components/locale-switcher";
-import { NavLink } from "@/components/nav-link";
+import { NavLink, BottomLink } from "@/components/nav-link";
+import { CommandPalette } from "@/components/shell/command-palette";
 import { doSignOut } from "@/lib/signout-action";
+
+type Item = { href: string; label: string; icon: ReactNode; badge?: number; match?: string[] };
+type Group = { title: string; items: Item[] };
+const I = (C: typeof Home) => <C size={18} strokeWidth={1.7} />;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const t = await getTranslations("nav");
+  const t = await getTranslations("shell");
   const tc = await getTranslations("common");
   const approved = user.status === "APPROVED";
   const isConsultant = user.accountType === "CONSULTANT";
-  const isClient = user.memberships.some((m) => m.organization.type === "CLIENT");
-  const isApprover = user.memberships.some(
-    (m) => m.organization.type === "CLIENT" && m.roles.some((r) => r === "APPROVER" || r === "OWNER"),
-  );
-  const isFinance = user.memberships.some((m) => m.roles.some((r) => r === "FINANCE" || r === "OWNER"));
-  const unreadNotifications = await db.notification.count({ where: { userId: user.id, readAt: null } });
+  const clientMembership = user.memberships.find((m) => m.organization.type === "CLIENT");
+  const isClient = Boolean(clientMembership);
 
-  const items: { href: string; label: string; show: boolean; badge?: number }[] = [
-    { href: "/dashboard", label: t("dashboard"), show: approved },
-    { href: "/onboarding", label: t("onboarding"), show: isConsultant },
-    { href: "/profile", label: t("profile"), show: isConsultant && approved },
-    { href: "/opportunities", label: t("opportunities"), show: isConsultant && approved },
-    { href: "/matches", label: t("matches"), show: isConsultant && approved },
-    { href: "/assignments", label: t("assignments"), show: approved },
-    { href: "/consultants", label: t("consultants"), show: approved && (isClient || user.isAdmin) },
-    { href: "/searches", label: t("searches"), show: approved },
-    { href: "/time", label: t("time"), show: isConsultant && approved },
-    { href: "/approvals", label: t("approvals"), show: approved && isApprover },
-    { href: "/billing", label: t("billing"), show: approved && (isConsultant || isFinance) },
-    { href: "/messages", label: t("messages"), show: approved },
-    { href: "/organization", label: t("organization"), show: approved },
-    { href: "/invite", label: t("invite"), show: approved },
-    { href: "/notifications", label: t("notifications"), show: true, badge: unreadNotifications },
-    { href: "/account", label: t("account"), show: true },
-    { href: "/admin", label: t("admin"), show: user.isAdmin && approved },
-  ];
+  const steps = approved ? await allNextSteps(user) : { consultant: [], client: [], admin: [], total: 0 };
+  const profile = isConsultant ? await db.consultantProfile.findUnique({ where: { userId: user.id }, select: { status: true } }) : null;
+  const activeMine = approved
+    ? await db.assignment.count({
+        where: { status: { in: ["ACTIVE", "CONTRACTING"] }, team: { some: { userId: user.id, status: { not: "REMOVED" } } } },
+      })
+    : 0;
+  const matchCount = steps.consultant.filter((s) => s.icon === "match" || s.icon === "nda").length;
+
+  const groups: Group[] = [];
+  if (!approved) {
+    groups.push({
+      title: t("groups.start"),
+      items: [
+        ...(isConsultant ? [{ href: "/onboarding", label: t("nav.onboarding"), icon: I(Sparkles) }] : []),
+        { href: "/pending", label: t("nav.status"), icon: I(Clock) },
+      ],
+    });
+  } else if (isClient && !isConsultant) {
+    groups.push(
+      {
+        title: t("groups.work"),
+        items: [
+          { href: "/dashboard", label: t("nav.overview"), icon: I(Home) },
+          { href: "/assignments", label: t("nav.assignments"), icon: I(Briefcase) },
+          { href: "/approvals", label: t("nav.approvals"), icon: I(CheckCheck), badge: steps.client.filter((s) => s.icon !== "match" && s.icon !== "nda").length },
+        ],
+      },
+      {
+        title: t("groups.find"),
+        items: [
+          { href: "/consultants", label: t("nav.consultants"), icon: I(Users) },
+          { href: "/searches", label: t("nav.confidential"), icon: I(Lock) },
+        ],
+      },
+      { title: t("groups.money"), items: [{ href: "/billing", label: t("nav.billing"), icon: I(Coins) }] },
+      {
+        title: clientMembership!.organization.name,
+        items: [
+          { href: "/organization", label: t("nav.team"), icon: I(Building2) },
+          { href: "/messages", label: t("nav.messages"), icon: I(MessageCircle) },
+        ],
+      },
+    );
+  } else {
+    groups.push(
+      {
+        title: t("groups.work"),
+        items: [
+          { href: "/dashboard", label: t("nav.overview"), icon: I(Home) },
+          { href: "/assignments", label: t("nav.myAssignments"), icon: I(Briefcase), badge: activeMine },
+          { href: "/time", label: t("nav.time"), icon: I(Clock) },
+          ...(isClient ? [{ href: "/approvals", label: t("nav.approvals"), icon: I(CheckCheck), badge: steps.client.length }] : []),
+        ],
+      },
+      {
+        title: t("groups.opportunities"),
+        items: [
+          { href: "/matches", label: t("nav.matches"), icon: I(Orbit), badge: matchCount },
+          { href: "/opportunities", label: t("nav.board"), icon: I(LayoutGrid) },
+          { href: "/searches", label: t("nav.confidential"), icon: I(Lock) },
+        ],
+      },
+      {
+        title: t("groups.money"),
+        items: [
+          { href: "/billing", label: t("nav.billing"), icon: I(Coins) },
+          { href: "/invite", label: t("nav.referrals"), icon: I(Gift) },
+        ],
+      },
+      {
+        title: t("groups.you"),
+        items: [
+          { href: profile?.status === "APPROVED" ? "/profile" : "/onboarding", label: t("nav.profile"), icon: I(UserRound), match: ["/onboarding", "/profile"] },
+          { href: "/messages", label: t("nav.messages"), icon: I(MessageCircle) },
+        ],
+      },
+    );
+  }
+  if (user.isAdmin && approved) {
+    groups.push({ title: t("groups.admin"), items: [{ href: "/admin", label: t("nav.admin"), icon: I(ShieldCheck), badge: steps.admin.length }] });
+  }
+
+  const cta = approved
+    ? { href: "/assignments/new", label: isClient && !isConsultant ? t("newAssignment") : t("bringIn") }
+    : null;
+  const bottom = groups.flatMap((g) => g.items).slice(0, 4);
+  const initials = (user.name ?? user.email)
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0]!.toUpperCase())
+    .join("");
 
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-space/60 px-4 py-6 backdrop-blur lg:flex">
-        <Link href="/dashboard" className="mb-8 px-2">
+      <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col gap-5 border-r border-line bg-[linear-gradient(180deg,#07051a,#030209)] px-3.5 py-5 lg:flex">
+        <Link href="/dashboard" className="px-2.5 pb-1">
           <Logo />
         </Link>
-        <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
-          {items
-            .filter((i) => i.show)
-            .map((i) => (
-              <NavLink key={i.href} href={i.href} badge={i.badge}>
-                {i.label}
-              </NavLink>
-            ))}
+        <nav className="flex flex-1 flex-col gap-4 overflow-y-auto" aria-label={t("mainNav")}>
+          {groups.map((g) => (
+            <div key={g.title} className="flex flex-col gap-0.5">
+              <div className="truncate px-3 pb-1.5 text-[11px] font-semibold text-ink-4">{g.title}</div>
+              {g.items.map((i) => (
+                <NavLink key={i.href} href={i.href} badge={i.badge} icon={i.icon} match={i.match}>
+                  {i.label}
+                </NavLink>
+              ))}
+            </div>
+          ))}
         </nav>
-        <div className="mt-4 space-y-3 border-t border-line pt-4">
-          <div className="truncate px-2 text-xs text-ink-3">{user.email}</div>
-          <div className="flex items-center justify-between px-1">
-            <LocaleSwitcher />
-            <form action={doSignOut}>
-              <button className="text-xs text-ink-3 hover:text-ink">{tc("signOut")}</button>
-            </form>
-          </div>
-        </div>
+        {cta && (
+          <Link href={cta.href} className="btn-primary w-full">
+            <Plus size={16} strokeWidth={2} /> {cta.label}
+          </Link>
+        )}
       </aside>
+
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-line px-4 py-3 lg:hidden">
-          <Logo />
-          <details className="relative">
-            <summary className="btn-secondary cursor-pointer list-none px-3 py-1.5">Menu</summary>
-            <nav className="absolute right-0 z-20 mt-2 flex w-56 flex-col gap-0.5 rounded-xl border border-line bg-surface p-2">
-              {items
-                .filter((i) => i.show)
-                .map((i) => (
-                  <NavLink key={i.href} href={i.href} badge={i.badge}>
-                    {i.label}
-                  </NavLink>
-                ))}
-              <div className="mt-2 flex items-center justify-between border-t border-line px-1 pt-2">
-                <LocaleSwitcher />
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-space/85 px-4 backdrop-blur sm:px-8">
+          <Link href="/dashboard" className="lg:hidden">
+            <Logo className="text-lg" />
+          </Link>
+          <div className="hidden flex-1 sm:block">
+            {approved && (
+              <CommandPalette
+                placeholder={t("searchPlaceholder")}
+                hint={t("searchHint")}
+                shortcuts={[
+                  { label: t("nav.overview"), href: "/dashboard" },
+                  { label: isClient && !isConsultant ? t("nav.assignments") : t("nav.myAssignments"), href: "/assignments" },
+                  ...(cta ? [{ label: cta.label, href: cta.href }] : []),
+                  { label: t("nav.messages"), href: "/messages" },
+                ]}
+              />
+            )}
+          </div>
+          <div className="ml-auto flex items-center gap-2.5">
+            <LocaleSwitcher />
+            <Link
+              href="/notifications"
+              className="relative grid h-[38px] w-[38px] place-items-center rounded-xl border border-line text-ink-2 hover:border-line-2"
+              aria-label={t("notifications", { n: steps.total })}
+            >
+              <Bell size={18} strokeWidth={1.7} />
+              {steps.total > 0 && (
+                <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-cyan px-1 text-center text-[10.5px] font-bold leading-[18px] text-space">
+                  {steps.total}
+                </span>
+              )}
+            </Link>
+            <details className="relative">
+              <summary className="grid h-[38px] w-[38px] cursor-pointer list-none place-items-center rounded-full bg-[linear-gradient(135deg,#2B1880,#6E3BFF)] text-[13px] font-bold text-white">
+                {initials}
+              </summary>
+              <div className="absolute right-0 z-40 mt-2 w-60 rounded-2xl border border-line-2 bg-surface-2 p-2 shadow-[0_20px_40px_-12px_rgba(0,0,0,0.7)]">
+                <div className="px-3 py-2">
+                  <div className="truncate font-semibold text-ink">{user.name ?? user.email}</div>
+                  <div className="truncate text-xs text-ink-4">{user.email}</div>
+                </div>
+                <Link href="/account" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-3">{t("nav.account")}</Link>
+                {isConsultant && <Link href="/organization" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-3">{t("nav.company")}</Link>}
+                <Link href="/notifications" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-3">{t("nav.allNotifications")}</Link>
                 <form action={doSignOut}>
-                  <button className="text-xs text-ink-3">{tc("signOut")}</button>
+                  <button className="w-full rounded-lg px-3 py-2 text-left text-sm text-ink-3 hover:bg-surface-3 hover:text-ink">{tc("signOut")}</button>
                 </form>
               </div>
-            </nav>
-          </details>
+            </details>
+          </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-24 pt-7 sm:px-8 lg:pb-10">{children}</main>
+        <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-space/95 backdrop-blur lg:hidden" aria-label={t("mainNav")}>
+          {bottom.map((i) => (
+            <BottomLink key={i.href} href={i.href} icon={i.icon} match={i.match}>
+              {i.label}
+            </BottomLink>
+          ))}
+          <details className="flex-1">
+            <summary className="flex cursor-pointer list-none flex-col items-center gap-0.5 py-2 text-[10.5px] text-ink-4">
+              <LayoutGrid size={18} strokeWidth={1.7} />
+              {t("more")}
+            </summary>
+            <div className="fixed inset-x-3 bottom-16 max-h-[70vh] overflow-y-auto rounded-2xl border border-line-2 bg-surface-2 p-3 shadow-[0_-20px_40px_-12px_rgba(0,0,0,0.7)]">
+              {groups.map((g) => (
+                <div key={g.title} className="mb-2 flex flex-col gap-0.5">
+                  <div className="px-3 pb-1 text-[11px] font-semibold text-ink-4">{g.title}</div>
+                  {g.items.map((i) => (
+                    <NavLink key={i.href} href={i.href} badge={i.badge} icon={i.icon} match={i.match}>
+                      {i.label}
+                    </NavLink>
+                  ))}
+                </div>
+              ))}
+              {cta && (
+                <Link href={cta.href} className="btn-primary mt-1 w-full">
+                  <Plus size={16} strokeWidth={2} /> {cta.label}
+                </Link>
+              )}
+            </div>
+          </details>
+        </nav>
       </div>
     </div>
   );

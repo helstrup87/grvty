@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/session";
 import { assignmentAudience, canApproveForClient, loadAssignment } from "@/lib/assignments";
 import { weekStart } from "@/lib/billing";
 import { audit } from "@/lib/audit";
+import { decideWeekCore } from "@/lib/approvals";
 import { notify } from "@/lib/notify";
 import { dec } from "@/lib/money";
 
@@ -83,30 +84,14 @@ export async function submitWeek(formData: FormData) {
 export async function decideWeek(formData: FormData) {
   const user = await requireUser();
   const assignmentId = s(formData, "assignmentId");
-  const { a } = await loadAssignment(assignmentId, user);
-  if (!canApproveForClient(user, a)) redirect(`/assignments/${assignmentId}/time?error=forbidden`);
-  const ws = new Date(`${s(formData, "weekStart")}T00:00:00Z`);
-  const teamMemberId = s(formData, "teamMemberId");
-  const approve = s(formData, "decision") === "APPROVE";
-  const reason = s(formData, "reason").slice(0, 500);
-  const res = await db.timeEntry.updateMany({
-    where: { assignmentId, teamMemberId, weekStart: ws, status: "SUBMITTED" },
-    data: approve
-      ? { status: "APPROVED", approvedById: user.id, approvedAt: new Date() }
-      : { status: "REJECTED", rejectionReason: reason || null },
+  const ok = await decideWeekCore(user, {
+    assignmentId,
+    teamMemberId: s(formData, "teamMemberId"),
+    weekStart: new Date(`${s(formData, "weekStart")}T00:00:00Z`),
+    approve: s(formData, "decision") === "APPROVE",
+    reason: s(formData, "reason"),
   });
-  await audit(user.id, approve ? "time.approved" : "time.rejected", "Assignment", assignmentId, {
-    week: ws.toISOString().slice(0, 10),
-    teamMemberId,
-    entries: res.count,
-    reason,
-  });
-  const tm = a.team.find((t) => t.id === teamMemberId);
-  if (tm)
-    await notify(tm.userId, approve ? "time.approved" : "time.rejected", {
-      da: { title: approve ? `Tid godkendt: ${a.reference}` : `Tid afvist: ${a.reference}`, body: reason || `Uge fra ${ws.toISOString().slice(0, 10)}` },
-      en: { title: approve ? `Time approved: ${a.reference}` : `Time rejected: ${a.reference}`, body: reason || `Week of ${ws.toISOString().slice(0, 10)}` },
-    }, `/assignments/${assignmentId}/time`, { email: !approve });
+  if (!ok) redirect(`/assignments/${assignmentId}/time?error=forbidden`);
   redirect(back(formData, `/assignments/${assignmentId}/time`));
 }
 

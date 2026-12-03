@@ -7,7 +7,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const t = await getTranslations("admin");
   return (
     <div>
-      <div className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-lilac">Grvty admin</div>
       <TabNav
         base="/admin"
         items={[

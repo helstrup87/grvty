@@ -11,7 +11,7 @@ export default async function NewAssignmentPage({ searchParams }: { searchParams
   const clientOrgs = user.memberships.filter((m) => m.organization.type === "CLIENT" && m.roles.some((r) => r === "OWNER" || r === "MANAGER"));
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader eyebrow={t("newEyebrow")} title={t("newTitle")} subtitle={t("newSubtitle")} />
+      <PageHeader title={t("newTitle")} subtitle={t("newSubtitle")} />
       {error && <div className="mb-4"><Notice tone="pink">{t("errors.title")}</Notice></div>}
       <form action={createAssignment} className="space-y-6">
         <Card title={t("whatDoYouNeed")}>

@@ -38,7 +38,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
+      <PageHeader title={t("title")} subtitle={t("subtitle")} />
       <ol className="mb-8 grid grid-cols-5 gap-2">
         {STEPS.map((s, i) => (
           <li key={s}>

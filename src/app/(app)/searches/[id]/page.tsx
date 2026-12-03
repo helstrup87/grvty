@@ -21,7 +21,6 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow={t("eyebrow")}
         title={search.title}
         actions={
           <div className="flex gap-2">

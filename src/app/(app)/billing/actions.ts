@@ -6,6 +6,7 @@ import { assignmentAudience, canApproveForClient, canManage, loadAssignment } fr
 import { createMonthlyBasis, onBasisApproved } from "@/lib/invoicing";
 import { monthRange } from "@/lib/billing";
 import { audit } from "@/lib/audit";
+import { decideBasisCore } from "@/lib/approvals";
 import { notify, platformAdmins } from "@/lib/notify";
 import { dec } from "@/lib/money";
 
@@ -37,31 +38,10 @@ export async function generateBasis(formData: FormData) {
 
 export async function decideBasis(formData: FormData) {
   const user = await requireUser();
-  const b = await db.invoiceBasis.findUniqueOrThrow({ where: { id: s(formData, "basisId") }, include: { assignment: { include: { team: true } } } });
-  if (!canApproveForClient(user, b.assignment) || b.status !== "PENDING_CLIENT_APPROVAL") redirect(`/assignments/${b.assignmentId}/billing?error=forbidden`);
-  const approve = s(formData, "decision") === "APPROVE";
-  if (approve) {
-    await db.invoiceBasis.update({ where: { id: b.id }, data: { status: "APPROVED", approvedById: user.id, approvedAt: new Date() } });
-    await onBasisApproved(b.id);
-    const admins = await platformAdmins();
-    await notify(admins.map((x) => x.id), "basis.approved", {
-      da: { title: `Fakturagrundlag godkendt – klar til fakturering: ${b.reference}`, body: b.assignment.reference },
-      en: { title: `Invoice basis approved – ready to invoice: ${b.reference}`, body: b.assignment.reference },
-    }, "/admin/billing");
-  } else {
-    await db.$transaction([
-      db.invoiceBasis.update({ where: { id: b.id }, data: { status: "CANCELLED" } }),
-      db.timeEntry.updateMany({ where: { invoiceBasisId: b.id }, data: { invoiceBasisId: null } }),
-      ...(b.milestoneId ? [db.milestone.update({ where: { id: b.milestoneId }, data: { status: "ACCEPTED" } }), db.invoiceBasis.update({ where: { id: b.id }, data: { milestoneId: null } })] : []),
-    ]);
-  }
-  const reason = s(formData, "reason").slice(0, 500);
-  await audit(user.id, approve ? "basis.approved" : "basis.rejected", "InvoiceBasis", b.id, { reason });
-  await notify(await assignmentAudience(b.assignment, { client: false }), approve ? "basis.approved" : "basis.rejected", {
-    da: { title: approve ? `Fakturagrundlag godkendt af kunden: ${b.reference}` : `Fakturagrundlag afvist: ${b.reference}`, body: reason || b.assignment.reference },
-    en: { title: approve ? `Invoice basis approved by the client: ${b.reference}` : `Invoice basis rejected: ${b.reference}`, body: reason || b.assignment.reference },
-  }, `/assignments/${b.assignmentId}/billing`);
-  redirect(`/assignments/${b.assignmentId}/billing`);
+  const basisId = s(formData, "basisId");
+  const b = await db.invoiceBasis.findUniqueOrThrow({ where: { id: basisId } });
+  const ok = await decideBasisCore(user, basisId, s(formData, "decision") === "APPROVE", s(formData, "reason"));
+  redirect(`/assignments/${b.assignmentId}/billing${ok ? "" : "?error=forbidden"}`);
 }
 
 // ── Admin: record manual invoicing, payments and payouts ────

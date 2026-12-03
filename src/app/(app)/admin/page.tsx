@@ -1,42 +1,123 @@
 import { getTranslations, getLocale } from "next-intl/server";
 import { db } from "@/lib/db";
+import { adminNextSteps } from "@/lib/next-steps";
+import { lifecycleFor } from "@/lib/lifecycle-data";
+import { LIFECYCLE } from "@/lib/lifecycle";
 import { dec, formatMoney } from "@/lib/money";
-import { Card, Stat } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader } from "@/components/ui";
+import { NextStepRow } from "@/components/ds/next-step";
 
+/** Admin overview: what needs action, the money flow, the pipeline and phase-01 evidence. */
 export default async function AdminOverview() {
-  const t = await getTranslations("adminPages");
+  const t = await getTranslations("adminDash");
+  const td = await getTranslations("ds");
   const locale = await getLocale();
-  const [consultants, clients, pending, assignments, active, completed, bases, referralUsers, invitations, mutual] = await Promise.all([
-    db.user.count({ where: { accountType: "CONSULTANT", status: "APPROVED", deletedAt: null } }),
+  const kr = (v: unknown) => formatMoney(dec(v as string).toFixed(0), "DKK", locale).replace(/,00/, "");
+  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+  const [steps, members, newMembers, clients, assignments, bases, mutual, awaitingPayment, payoutsReady, clientCounts] = await Promise.all([
+    adminNextSteps(),
+    db.user.count({ where: { status: "APPROVED", deletedAt: null } }),
+    db.user.count({ where: { status: "APPROVED", deletedAt: null, approvedAt: { gte: monthStart } } }),
     db.organization.count({ where: { type: "CLIENT" } }),
-    db.user.count({ where: { status: { in: ["PENDING", "INVITED"] }, applicationMessage: { not: null } } }),
-    db.assignment.count(),
-    db.assignment.count({ where: { status: "ACTIVE" } }),
-    db.assignment.count({ where: { status: "COMPLETED" } }),
+    db.assignment.findMany({ where: { status: { not: "CANCELLED" } }, select: { id: true, originatorId: true, clientOrgId: true } }),
     db.invoiceBasis.findMany({ where: { status: { in: ["APPROVED", "INVOICED", "PAID", "SETTLED"] } } }),
-    db.assignment.count({ where: { originatorId: { not: null } } }),
-    db.invitation.count({ where: { status: "ACCEPTED" } }),
-    db.match.count({ where: { status: "MUTUAL" } }),
+    db.match.findMany({ where: { status: "MUTUAL" }, select: { assignmentId: true, consultantUserId: true } }),
+    db.invoiceBasis.aggregate({ where: { status: "INVOICED" }, _sum: { clientTotal: true }, _count: true }),
+    db.payout.aggregate({ where: { status: "PENDING", invoiceBasis: { status: "PAID" } }, _sum: { amount: true } }),
+    db.assignment.groupBy({ by: ["clientOrgId"], where: { clientOrgId: { not: null }, status: { not: "CANCELLED" } }, _count: true }),
   ]);
+  const life = await lifecycleFor(assignments.map((a) => a.id));
+  const perStage = LIFECYCLE.map((_, i) => [...life.values()].filter((v) => v === i).length);
+  const maxStage = Math.max(1, ...perStage);
   const sum = (k: "clientTotal" | "feeAmount" | "referralAmount") => bases.reduce((s, b) => s.add(b[k]), dec(0));
-  const m = (v: unknown) => formatMoney(v as string, "DKK", locale);
+  const paidOut = await db.payout.aggregate({ where: { status: "PAID" }, _sum: { amount: true } });
+  const teamPairs = await db.teamMember.findMany({ where: { status: "ACCEPTED" }, select: { assignmentId: true, userId: true } });
+  const matchesToWork = mutual.filter((m) => teamPairs.some((tp) => tp.assignmentId === m.assignmentId && tp.userId === m.consultantUserId)).length;
+  const repeat = clientCounts.filter((c) => c._count >= 2).length;
+
   return (
-    <div className="space-y-6">
-      <p className="text-sm text-ink-3">{t("overviewIntro")}</p>
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        <Stat label={t("consultants")} value={consultants} />
-        <Stat label={t("clients")} value={clients} />
-        <Stat label={t("pending")} value={pending} />
-        <Stat label={t("acceptedInvitations")} value={invitations} />
-        <Stat label={t("assignments")} value={assignments} hint={t("activeCompleted", { active, completed })} />
-        <Stat label={t("originated")} value={referralUsers} hint={t("originatedHint")} />
-        <Stat label={t("mutualMatches")} value={mutual} />
-        <Stat label={t("volume")} value={m(sum("clientTotal"))} />
-        <Stat label={t("fee")} value={m(sum("feeAmount"))} hint={t("feeHint")} />
-        <Stat label={t("referral")} value={m(sum("referralAmount"))} />
+    <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
+      <div className="lg:col-span-2">
+        <PageHeader
+          compact
+          title={t("title")}
+          keyword={t("keyword")}
+          subtitle={t("summary", { members, clients, assignments: assignments.length, date: new Date().toLocaleDateString(locale, { day: "numeric", month: "long" }) })}
+        />
       </div>
-      <Card>
-        <p className="text-xs text-ink-4">{t("disclaimer")}</p>
+      <Card title={t("needsAction")} actions={steps.length ? <Badge tone="violet">{steps.length}</Badge> : null}>
+        {steps.length === 0 ? (
+          <Empty title={t("allClear")}>{t("allClearHint")}</Empty>
+        ) : (
+          steps.slice(0, 8).map((s, i) => (
+            <NextStepRow key={s.key} icon={s.icon} tone={s.tone} title={s.title} meta={s.meta ?? s.amount} href={s.href} action={s.action} primary={i === 0} />
+          ))
+        )}
+      </Card>
+      <Card title={t("economy")} actions={<Badge>{t("total")}</Badge>}>
+        <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+          {[
+            [t("volume"), kr(sum("clientTotal")), "text-ink"],
+            [t("fee"), kr(sum("feeAmount")), "text-lilac"],
+            [t("referral"), kr(sum("referralAmount")), "text-ice"],
+            [t("paidOut"), kr(paidOut._sum.amount ?? 0), "text-ink"],
+          ].map(([l, v, c]) => (
+            <div key={l} className="card-inset p-3.5">
+              <div className="text-xs text-ink-4">{l}</div>
+              <div className={`num mt-1 truncate text-base font-extrabold ${c}`}>{v}</div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3">
+          <div className="flex items-center justify-between border-t border-line py-3 first:border-t-0">
+            <div>
+              <div className="font-semibold text-ink">{t("awaitingPayment")}</div>
+              <div className="text-[12.5px] text-ink-4">{t("invoices", { n: awaitingPayment._count })}</div>
+            </div>
+            <span className="num font-bold text-ink">{kr(awaitingPayment._sum.clientTotal ?? 0)}</span>
+          </div>
+          <div className="flex items-center justify-between border-t border-line py-3">
+            <div>
+              <div className="font-semibold text-ink">{t("readyForPayout")}</div>
+              <div className="text-[12.5px] text-ink-4">{t("readyForPayoutHint")}</div>
+            </div>
+            <span className="num font-bold text-ink">{kr(payoutsReady._sum.amount ?? 0)}</span>
+          </div>
+        </div>
+        <p className="mt-2 text-xs text-ink-4">{t("disclaimer")}</p>
+      </Card>
+      <Card className="lg:col-span-2" title={t("pipeline")} actions={<Badge>{t("inTotal", { n: assignments.length })}</Badge>}>
+        <div className="mt-2 grid grid-cols-7 items-end gap-2.5">
+          {perStage.map((c, i) => (
+            <div key={i} className="text-center">
+              <div className="num mb-1.5 font-bold text-ink">{c}</div>
+              <div
+                className="rounded-[10px_10px_4px_4px]"
+                style={{
+                  height: 20 + (c / maxStage) * 90,
+                  background: `linear-gradient(180deg, ${i === 4 ? "#4FE3FF" : "#6E3BFF"}, rgba(110,59,255,.25))`,
+                }}
+              />
+              <div className="mt-2 text-xs text-ink-4">{td(`steps.${LIFECYCLE[i]}`)}</div>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card className="lg:col-span-2" title={t("phaseKpis")}>
+        <div className="grid grid-cols-2 gap-y-5 md:grid-cols-4">
+          {[
+            [t("kpiMembers"), String(members), t("kpiMembersHint", { n: newMembers })],
+            [t("kpiOriginated"), t("ofTotal", { n: assignments.filter((a) => a.originatorId).length, total: assignments.length }), t("kpiOriginatedHint")],
+            [t("kpiMutual"), String(mutual.length), t("kpiMutualHint", { n: matchesToWork })],
+            [t("kpiRepeat"), String(repeat), t("kpiRepeatHint")],
+          ].map(([l, v, h], i) => (
+            <div key={l} className={i ? "md:border-l md:border-line md:pl-5" : ""}>
+              <div className="mb-1.5 text-xs text-ink-4">{l}</div>
+              <div className="num text-[26px] font-extrabold tracking-[-0.03em] text-ink">{v}</div>
+              <div className="text-xs text-success">{h}</div>
+            </div>
+          ))}
+        </div>
       </Card>
     </div>
   );

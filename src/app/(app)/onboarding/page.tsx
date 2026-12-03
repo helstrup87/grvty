@@ -9,7 +9,9 @@ import type { ChatTurn } from "@/lib/ai";
 import { Card, Notice, PageHeader, cn } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { AiChat } from "@/components/ai-chat";
-import { ProfileDetailsForm, TermsForm } from "@/components/profile/profile-forms";
+import { ProfileDetailsForm } from "@/components/profile/profile-forms";
+import { TermsEditorServer } from "@/components/profile/terms-editor-server";
+import { Check } from "lucide-react";
 import { ProfileCard } from "@/components/profile/profile-card";
 import { approveProfile, interviewFinish, interviewReset, interviewSend, uploadCv } from "./actions";
 
@@ -27,6 +29,13 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   const profile = await ensureProfile(user.id);
   const full = await db.consultantProfile.findUniqueOrThrow({ where: { id: profile.id }, include: { certifications: true } });
   const convo = await db.aiConversation.findFirst({ where: { userId: user.id, kind: "PROFILE_INTERVIEW" }, orderBy: { createdAt: "desc" } });
+  const doneSteps: Record<Step, boolean> = {
+    cv: Boolean(profile.cvFileId),
+    profile: Boolean(profile.headline && profile.capabilities.length),
+    interview: convo?.status === "COMPLETED",
+    terms: Boolean(profile.dayRate),
+    approve: profile.status === "APPROVED",
+  };
   const errorText: Record<string, string> = {
     "ai-disabled": tc("aiDisabled"),
     "ai-refused": t("errors.aiRefused"),
@@ -37,23 +46,34 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   };
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader title={t("title")} subtitle={t("subtitle")} />
-      <ol className="mb-8 grid grid-cols-5 gap-2">
-        {STEPS.map((s, i) => (
-          <li key={s}>
-            <Link
-              href={`/onboarding?step=${s}`}
-              className={cn(
-                "block rounded-xl border px-3 py-2 text-xs transition",
-                s === step ? "border-violet bg-violet/15 text-ink" : "border-line text-ink-3 hover:text-ink",
-              )}
-            >
-              <span className="font-display text-base font-bold">{i + 1}</span> {t(`steps.${s}`)}
-            </Link>
-          </li>
-        ))}
-      </ol>
+    <div className={cn("mx-auto", step === "terms" ? "max-w-none" : "max-w-4xl")}>
+      <div className="mb-7 flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <PageHeader compact title={t(`heads.${step}.title`)} keyword={t(`heads.${step}.keyword`)} subtitle={t(`heads.${step}.subtitle`)} />
+        <ol className="flex flex-wrap items-center gap-2" aria-label={t("stepsLabel")}>
+          {STEPS.map((s, i) => {
+            const done = doneSteps[s];
+            const cur = s === step;
+            return (
+              <li key={s} className="flex items-center gap-2">
+                {i > 0 && <span className="h-px w-5 bg-line-2" aria-hidden />}
+                <Link href={`/onboarding?step=${s}`} aria-current={cur ? "step" : undefined} className={cn("flex items-center gap-2 text-[12.5px]", cur ? "text-ink" : "text-ink-4 hover:text-ink")}>
+                  <span
+                    className={cn(
+                      "grid h-[22px] w-[22px] place-items-center rounded-full border text-[11px] font-bold",
+                      done && !cur && "border-transparent bg-violet text-white",
+                      cur && "border-transparent text-ink ring-2 ring-cyan",
+                      !done && !cur && "border-line-2",
+                    )}
+                  >
+                    {done && !cur ? <Check size={12} strokeWidth={3} /> : i + 1}
+                  </span>
+                  {t(`steps.${s}`)}
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
       {error && (
         <div className="mb-6">
           <Notice tone="pink">{errorText[error] ?? tc("error")}</Notice>
@@ -120,10 +140,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
       )}
 
       {step === "terms" && (
-        <Card title={t("terms.title")}>
-          <p className="mb-5 text-sm text-ink-3">{t("terms.body")}</p>
-          <TermsForm profile={profile} returnTo="/onboarding?step=approve" />
-        </Card>
+        <TermsEditorServer profile={profile} returnTo="/onboarding?step=approve" backHref="/onboarding?step=interview" submit="next" />
       )}
 
       {step === "approve" && (

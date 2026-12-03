@@ -7,7 +7,8 @@ import { reputationFor } from "@/lib/reputation";
 import { Badge, Card, Notice, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ProfileCard } from "@/components/profile/profile-card";
-import { ProfileDetailsForm, TermsForm } from "@/components/profile/profile-forms";
+import { ProfileDetailsForm } from "@/components/profile/profile-forms";
+import { TermsEditorServer } from "@/components/profile/terms-editor-server";
 import { addCertification, approveProfile, removeCertification, unpublishProfile } from "../onboarding/actions";
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ edit?: string; approved?: string }> }) {
@@ -19,10 +20,20 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const base = await ensureProfile(user.id);
   const profile = await db.consultantProfile.findUniqueOrThrow({ where: { id: base.id }, include: { certifications: true } });
   const reputation = await reputationFor(user.id);
+  if (edit === "terms") {
+    const tt = await getTranslations("onboarding");
+    return (
+      <div>
+        <PageHeader title={tt("heads.terms.title")} keyword={tt("heads.terms.keyword")} subtitle={tt("heads.terms.subtitle")} />
+        <TermsEditorServer profile={profile} returnTo="/profile" backHref="/profile" submit="save" />
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       <PageHeader
         title={t("title")}
+        keyword={user.name ?? undefined}
         subtitle={t("subtitle")}
         actions={
           <>
@@ -35,11 +46,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       {edit === "details" && (
         <Card title={t("editDetails")}>
           <ProfileDetailsForm profile={profile} name={user.name ?? ""} returnTo="/profile" />
-        </Card>
-      )}
-      {edit === "terms" && (
-        <Card title={t("editTerms")}>
-          <TermsForm profile={profile} returnTo="/profile" />
         </Card>
       )}
       <ProfileCard profile={profile} name={user.name} reputation={reputation} />

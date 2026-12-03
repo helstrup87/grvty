@@ -263,7 +263,7 @@ export const da = {
     accept: "Acceptér invitation",
   },
   admin: {
-    tabs: { overview: "Overblik", members: "Medlemmer", assignments: "Opgaver", billing: "Afregning", legal: "Juridiske tekster", settings: "Indstillinger", audit: "Revisionslog" },
+    tabs: { overview: "Overblik", members: "Medlemmer", assignments: "Opgaver", billing: "Afregning", legal: "Juridiske tekster", settings: "Indstillinger", audit: "Revisionslog", styleguide: "Designsystem" },
     pendingApplications: "Ansøgninger der afventer godkendelse",
     noPending: "Ingen ansøgninger afventer.",
     accountType: { CONSULTANT: "Konsulent", CLIENT: "Virksomhed" },
@@ -462,6 +462,8 @@ export const da = {
     errors: { consultant: "Konsulenten kan ikke tilføjes.", rate: "Angiv en sats." },
   },
   sow: {
+    celebrateTitle: "SoW er godkendt af alle parter.",
+    celebrateBody: "Aftalen er låst, og opgaven kan gå i gang. Ændringer sker herefter via change requests.",
     title: "Statement of Work",
     noSow: "Der er ikke lavet et SoW endnu.",
     needTeam: "Tilføj mindst én konsulent til teamet, før SoW'et laves.",
@@ -681,6 +683,7 @@ export const da = {
     errors: { team: "Du er ikke på teamet på en aktiv opgave.", fixed: "Opgaven er fast pris.", quantity: "Ugyldigt antal eller dato.", forbidden: "Du har ikke adgang til at gøre dette." },
   },
   billing: {
+    payoutCelebrate: "Udbetalt: {amount}",
     title: "Afregning",
     subtitle: "Indtægt fra leverancer og fra opgaver du har skabt – adskilt og gennemsigtigt.",
     deliveryIncome: "Leverance (netto)",
@@ -1027,6 +1030,9 @@ export const da = {
     payoutAction: "Udbetal",
   },
   dash: {
+    confidentialOpportunity: "fortrolig mulighed",
+    mutualCelebrate: "Gensidig interesse – {title}",
+    mutualCelebrateBody: "I er begge interesserede. Næste skridt er at aftale team og SoW.",
     greeting: { morning: "Godmorgen, {name}", day: "Goddag, {name}", evening: "Godaften, {name}" },
     waitingThings: "{n, plural, one {Én ting venter.} other {# ting venter.}}",
     approvalsWaiting: "{n, plural, one {Én godkendelse venter.} other {# godkendelser venter.}}",

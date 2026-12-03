@@ -8,7 +8,7 @@ import { consultantCalendar } from "@/lib/calendar";
 import { lifecycleFor } from "@/lib/lifecycle-data";
 import { weekPattern, WEEKDAYS } from "@/lib/profile";
 import { dec, formatMoney } from "@/lib/money";
-import { Badge, Card, Empty, PageHeader } from "@/components/ui";
+import { Badge, Card, Celebrate, Empty, PageHeader } from "@/components/ui";
 import { NextStepRow } from "@/components/ds/next-step";
 import { WeekCalendar } from "@/components/ds/week-calendar";
 import { AssignmentCard } from "./assignment-card";
@@ -19,7 +19,7 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
   const locale = await getLocale();
   const kr = (v: unknown) => formatMoney(dec(v as string).toFixed(0), "DKK", locale).replace(/,00/, "");
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
-  const [steps, calendar, profile, payouts, team] = await Promise.all([
+  const [steps, calendar, profile, payouts, team, mutual] = await Promise.all([
     consultantNextSteps(user),
     consultantCalendar(user.id),
     db.consultantProfile.findUnique({ where: { userId: user.id } }),
@@ -28,6 +28,11 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
       where: { userId: user.id, status: { not: "REMOVED" }, assignment: { status: { in: ["ACTIVE", "CONTRACTING", "OPEN"] } } },
       include: { assignment: { include: { clientOrg: true } } },
       orderBy: { createdAt: "asc" },
+    }),
+    db.match.findFirst({
+      where: { consultantUserId: user.id, status: "MUTUAL", updatedAt: { gte: new Date(Date.now() - 3 * 86400000) } },
+      include: { assignment: true },
+      orderBy: { updatedAt: "desc" },
     }),
   ]);
   const life = await lifecycleFor(team.map((x) => x.assignmentId));
@@ -58,6 +63,13 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
             free: count("FREE"),
           })}
         />
+        {mutual && (
+          <div className="mt-5">
+            <Celebrate title={t("mutualCelebrate", { title: mutual.assignment && mutual.assignment.visibility !== "CONFIDENTIAL" ? mutual.assignment.title : t("confidentialOpportunity") })}>
+              {t("mutualCelebrateBody")}
+            </Celebrate>
+          </div>
+        )}
       </div>
 
       <Card title={t("nextSteps")} actions={steps.length ? <Badge tone="violet">{t("needsAction", { n: steps.length })}</Badge> : null}>

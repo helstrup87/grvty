@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { assignmentAudience, canApproveForClient, loadAssignment } from "@/lib/assignments";
+import { assignmentAudience, canApproveForClient } from "@/lib/assignments";
 import { weekStart } from "@/lib/billing";
 import { audit } from "@/lib/audit";
 import { decideWeekCore } from "@/lib/approvals";

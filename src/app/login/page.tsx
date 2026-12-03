@@ -9,13 +9,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { callbackUrl, error } = await searchParams;
   const t = await getTranslations("auth");
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
+    <main className="space-stage flex min-h-screen flex-col justify-center px-6">
+      <span className="space-ring left-[calc(50%-380px)] top-[calc(50%-380px)] h-[760px] w-[760px]" aria-hidden />
+      <div className="mx-auto w-full max-w-md">
       <div className="mb-8 flex items-center justify-between">
         <Logo />
         <LocaleSwitcher />
       </div>
-      <div className="card">
-        <h1 className="text-2xl font-bold">{t("loginTitle")}</h1>
+      <div className="card bg-surface/95 p-7 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.9)]">
+        <h1 className="text-[26px] font-extrabold tracking-[-0.03em]">{t("loginTitle")}</h1>
         <p className="mt-2 text-sm text-ink-3">{t("loginSubtitle")}</p>
         {error && (
           <div className="mt-4">
@@ -49,6 +51,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </>
         )}
         <p className="mt-6 text-xs text-ink-4">{t("newHere")}</p>
+      </div>
       </div>
     </main>
   );

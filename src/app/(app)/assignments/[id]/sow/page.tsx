@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/session";
 import { canApproveForClient, canManage, currentSowVersion, loadAssignment } from "@/lib/assignments";
 import { sowTexts, type SowContent } from "@/lib/sow";
 import { formatMoney, formatNumber, formatPct } from "@/lib/money";
-import { Badge, Card, Empty, Notice } from "@/components/ui";
+import { Badge, Card, Celebrate, Empty, Notice } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { approveSow, generateSowDraft, rejectSow, saveSow, submitSow } from "../../sow-actions";
 
@@ -39,6 +39,9 @@ export default async function SowPage({
 
   return (
     <div className="space-y-6">
+      {v?.status === "APPROVED" && v.lockedAt && Date.now() - v.lockedAt.getTime() < 7 * 86400000 && (
+        <Celebrate title={t("celebrateTitle")}>{t("celebrateBody")}</Celebrate>
+      )}
       {sp.saved && <Notice tone="cyan">{tc("saved")}</Notice>}
       {sp.submitted && <Notice tone="cyan">{t("submitted")}</Notice>}
       {sp.approved && <Notice tone="cyan">{t("approvalRecorded")}</Notice>}

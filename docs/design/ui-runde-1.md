@@ -44,3 +44,10 @@ De 8 P2-fund og 2 P3-fund fra kritikken: forklaring af fagord, bedre fejlbeskede
 - Typecheck, lint, tests og build.
 - Ende-til-ende-gennemgang i browseren af alle tre roller, som i de tidligere tests.
 - Skærmbilleder af alle ændrede sider sammenlignet med de godkendte mockups. Du får dem, før der pushes.
+
+## Status ved levering
+Alle 23 punkter er bygget på branchen `ui-runde-1`. Afvigelser og præciseringer:
+- Punkt 4: Designsystem-siden ligger under admin som fanen **Designsystem** (`/admin/styleguide`).
+- Punkt 3: Komponenterne ligger i `src/components/ui.tsx` (basis) og `src/components/ds/` (signaturkomponenter). Segmented og Slider findes indtil videre kun i vilkårseditoren og flyttes ud, når de skal bruges et andet sted.
+- Punkt 18: Underfanerne vises som en lille knapgruppe under fanerne: Team/Matches, SoW/Ændringer, Tid/Afregning. AI-scoping og Feedback hører under Overblik.
+- Punkt 23: Fejring vises ved gensidig interesse (de første 3 dage), ved SoW godkendt af alle (7 dage), ved udbetaling (14 dage) og efter samlet godkendelse af tid.

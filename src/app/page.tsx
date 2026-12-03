@@ -7,7 +7,8 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 
 const copy = {
   da: {
-    hero: "Den rette konsulent. Lige når du har brug for det.",
+    hero: "Den rette konsulent.",
+    keyword: "Lige når du har brug for det.",
     sub: "Grvty er en børs for uafhængige specialister, virksomheder og dem, der skaber muligheder. AI hjælper med onboarding, scoping og matching – mennesker godkender.",
     cta: "Log ind eller ansøg",
     points: [
@@ -19,7 +20,8 @@ const copy = {
     pilot: "Pilotversion · kurateret fællesskab",
   },
   en: {
-    hero: "The right consultant. Right when you need it.",
+    hero: "The right consultant.",
+    keyword: "Right when you need it.",
     sub: "Grvty is an exchange for independent professionals, companies and the people who create opportunities. AI helps with onboarding, scoping and matching – people approve.",
     cta: "Sign in or apply",
     points: [
@@ -38,37 +40,41 @@ export default async function Home() {
   const locale = (await getLocale()) as "da" | "en";
   const c = copy[locale];
   return (
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-8">
-      <header className="flex items-center justify-between">
-        <Logo />
-        <LocaleSwitcher />
-      </header>
-      <section className="flex flex-1 flex-col justify-center py-20">
-        <div className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-lilac">{c.pilot}</div>
-        <h1 className="max-w-3xl text-5xl font-bold leading-tight sm:text-6xl">
-          <span className="grad-text">{c.hero}</span>
-        </h1>
-        <p className="mt-6 max-w-2xl text-lg text-ink-3">{c.sub}</p>
-        <div className="mt-10">
-          <Link href="/login" className="btn-primary px-7 py-3 text-base">
-            {c.cta}
-          </Link>
-        </div>
-        <div className="mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {c.points.map(([t, d]) => (
-            <div key={t} className="card">
-              <h3 className="font-semibold">{t}</h3>
-              <p className="mt-2 text-sm text-ink-3">{d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-      <footer className="flex flex-wrap gap-4 border-t border-line pt-6 text-xs text-ink-4">
-        <span>Work freely. Create together. Share the value.</span>
-        <Link href="/legal/TERMS" className="hover:text-ink">Vilkår / Terms</Link>
-        <Link href="/legal/PRIVACY" className="hover:text-ink">Privatliv / Privacy</Link>
-        <Link href="/legal/COOKIES" className="hover:text-ink">Cookies</Link>
-      </footer>
+    <main className="space-stage flex min-h-screen flex-col">
+      <span className="space-ring right-[-260px] top-[-120px] h-[820px] w-[820px] max-sm:right-[-420px]" aria-hidden />
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-8">
+        <header className="flex items-center justify-between">
+          <Logo />
+          <LocaleSwitcher />
+        </header>
+        <section className="flex flex-1 flex-col justify-center py-20">
+          <h1 className="max-w-3xl text-[44px] font-extrabold leading-[1.04] tracking-[-0.045em] sm:text-[68px]">
+            {c.hero} <span className="kw">{c.keyword}</span>
+          </h1>
+          <p className="mt-6 max-w-xl text-lg text-ink-2">{c.sub}</p>
+          <div className="mt-10 flex flex-wrap items-center gap-4">
+            <Link href="/login" className="btn-primary h-12 px-7 text-base">
+              {c.cta}
+            </Link>
+            <span className="text-sm text-ink-3">{c.pilot}</span>
+          </div>
+          <ol className="mt-24 grid gap-px overflow-hidden rounded-[18px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+            {c.points.map(([t, d], i) => (
+              <li key={t} className="bg-surface/90 p-5 backdrop-blur-[2px]">
+                <span className="num text-sm font-bold text-ice">0{i + 1}</span>
+                <h2 className="mt-3 font-bold text-ink">{t}</h2>
+                <p className="mt-1.5 text-sm text-ink-3">{d}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <footer className="flex flex-wrap gap-4 border-t border-line pt-6 text-xs text-ink-4">
+          <span>Work freely. Create together. Share the value.</span>
+          <Link href="/legal/TERMS" className="hover:text-ink">Vilkår / Terms</Link>
+          <Link href="/legal/PRIVACY" className="hover:text-ink">Privatliv / Privacy</Link>
+          <Link href="/legal/COOKIES" className="hover:text-ink">Cookies</Link>
+        </footer>
+      </div>
     </main>
   );
 }

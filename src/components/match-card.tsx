@@ -3,6 +3,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import type { Match, User, ConsultantProfile } from "@prisma/client";
 import { Badge } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { ScoreRing } from "@/components/ds/score-ring";
 import { formatMoney } from "@/lib/money";
 import { requiresStagedDisclosure } from "@/lib/matching";
 import { acceptNda, clientRespond } from "@/app/(app)/assignments/match-actions";
@@ -38,7 +39,7 @@ export async function ClientMatchCard({
           <div className="text-xs text-ink-3">{p?.headline}</div>
         </div>
         <div className="flex items-center gap-2">
-          {match.score != null && <span className="font-display text-lg font-bold grad-text">{match.score}</span>}
+          {match.score != null && <ScoreRing score={match.score} size={38} />}
           <Badge tone={tones[match.status]}>{t(`status.${match.status}`)}</Badge>
           <Badge>{t(`source.${match.source}`)}</Badge>
         </div>

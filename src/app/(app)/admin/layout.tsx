@@ -17,6 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           { href: "/admin/legal", label: t("tabs.legal") },
           { href: "/admin/settings", label: t("tabs.settings") },
           { href: "/admin/audit", label: t("tabs.audit") },
+          { href: "/admin/styleguide", label: t("tabs.styleguide") },
         ]}
       />
       {children}

@@ -3,7 +3,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { dec, formatMoney } from "@/lib/money";
-import { Badge, Card, Empty, PageHeader, Stat } from "@/components/ui";
+import { Badge, Card, Celebrate, Empty, PageHeader, Stat } from "@/components/ui";
 
 export default async function BillingOverview() {
   const user = await requireUser();
@@ -30,6 +30,12 @@ export default async function BillingOverview() {
         subtitle={t("subtitle")}
         actions={financeOrgIds.length ? <a href="/api/billing/export.csv" className="btn-secondary">{t("exportCsv")}</a> : null}
       />
+      {(() => {
+        const recent = payouts.find((p) => p.status === "PAID" && p.paidAt && Date.now() - p.paidAt.getTime() < 14 * 86400000);
+        return recent ? (
+          <Celebrate title={t("payoutCelebrate", { amount: formatMoney(recent.amount, "DKK", locale) })}>{recent.invoiceBasis.assignment.title}</Celebrate>
+        ) : null;
+      })()}
       {user.accountType === "CONSULTANT" && (
         <>
           <div className="grid gap-4 sm:grid-cols-3">

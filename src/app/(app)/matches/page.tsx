@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/session";
 import { requiresStagedDisclosure } from "@/lib/matching";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { ScoreRing } from "@/components/ds/score-ring";
 import { acceptNda, consultantRespond } from "../assignments/match-actions";
 
 const tones = { SUGGESTED: "neutral", CONSULTANT_INTERESTED: "cyan", CLIENT_INTERESTED: "violet", MUTUAL: "green", DECLINED: "pink" } as const;
@@ -42,7 +43,7 @@ export default async function MyMatchesPage() {
                     <div className="text-xs text-ink-4">{who} {confidential && <Badge tone="pink">{t("confidentialSearch")}</Badge>}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {m.score != null && <span className="font-display text-lg font-bold grad-text">{m.score}</span>}
+                    {m.score != null && <ScoreRing score={m.score} size={38} />}
                     <Badge tone={tones[m.status]}>{t(`status.${m.status}`)}</Badge>
                   </div>
                 </div>

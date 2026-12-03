@@ -265,7 +265,7 @@ export const en: Messages = {
     accept: "Accept invitation",
   },
   admin: {
-    tabs: { overview: "Overview", members: "Members", assignments: "Assignments", billing: "Billing", legal: "Legal texts", settings: "Settings", audit: "Audit log" },
+    tabs: { overview: "Overview", members: "Members", assignments: "Assignments", billing: "Billing", legal: "Legal texts", settings: "Settings", audit: "Audit log", styleguide: "Design system" },
     pendingApplications: "Applications awaiting approval",
     noPending: "No applications are waiting.",
     accountType: { CONSULTANT: "Consultant", CLIENT: "Company" },
@@ -464,6 +464,8 @@ export const en: Messages = {
     errors: { consultant: "The consultant cannot be added.", rate: "Enter a rate." },
   },
   sow: {
+    celebrateTitle: "The SoW is approved by all parties.",
+    celebrateBody: "The agreement is locked and work can start. Changes now go through change requests.",
     title: "Statement of Work",
     noSow: "No SoW has been created yet.",
     needTeam: "Add at least one consultant to the team before creating the SoW.",
@@ -683,6 +685,7 @@ export const en: Messages = {
     errors: { team: "You're not on the team of an active assignment.", fixed: "The assignment is fixed price.", quantity: "Invalid quantity or date.", forbidden: "You do not have access to do this." },
   },
   billing: {
+    payoutCelebrate: "Paid out: {amount}",
     title: "Billing",
     subtitle: "Income from delivering work and from work you created – separate and transparent.",
     deliveryIncome: "Delivery (net)",
@@ -1029,6 +1032,9 @@ export const en: Messages = {
     payoutAction: "Pay out",
   },
   dash: {
+    confidentialOpportunity: "confidential opportunity",
+    mutualCelebrate: "Mutual interest – {title}",
+    mutualCelebrateBody: "You are both interested. Next is agreeing the team and the SoW.",
     greeting: { morning: "Good morning, {name}", day: "Good afternoon, {name}", evening: "Good evening, {name}" },
     waitingThings: "{n, plural, one {One thing is waiting.} other {# things are waiting.}}",
     approvalsWaiting: "{n, plural, one {One approval is waiting.} other {# approvals are waiting.}}",

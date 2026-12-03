@@ -17,6 +17,7 @@ export function SubmitButton({
   confirm,
   confirmTitle,
   confirmLabel,
+  danger,
 }: {
   children: ReactNode;
   pendingLabel?: ReactNode;
@@ -26,6 +27,8 @@ export function SubmitButton({
   confirm?: string;
   confirmTitle?: string;
   confirmLabel?: string;
+  /** Confirm button in the dialog uses the danger style. */
+  danger?: boolean;
 }) {
   const { pending } = useFormStatus();
   const t = useTranslations("ds");
@@ -69,7 +72,7 @@ export function SubmitButton({
               </button>
               <button
                 type="button"
-                className={className.includes("danger") ? "btn-danger" : "btn-primary"}
+                className={danger || className.includes("danger") ? "btn-danger" : "btn-primary"}
                 autoFocus
                 onClick={() => {
                   confirmed.current = true;

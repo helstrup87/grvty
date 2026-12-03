@@ -3,17 +3,18 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { requireUser } from "@/lib/session";
 import { canManage, loadAssignment } from "@/lib/assignments";
 import { formatMoney, formatNumber } from "@/lib/money";
-import { Badge, Card, Notice } from "@/components/ui";
+import { Badge, Card, Celebrate, Notice } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
-import { publishAssignment, saveScope, setAssignmentStatus } from "../actions";
+import { publishAssignment, saveScope } from "../actions";
 import { CandidateView } from "./candidate-view";
+import { FlowOverview } from "./flow-overview";
 
 export default async function AssignmentOverview({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ edit?: string; saved?: string; scoped?: string; error?: string }>;
+  searchParams: Promise<{ edit?: string; saved?: string; scoped?: string; error?: string; approved?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -37,6 +38,7 @@ export default async function AssignmentOverview({
 
   return (
     <div className="space-y-6">
+      {sp.approved && Number(sp.approved) > 0 && <Celebrate title={t("approvedWeeks", { n: Number(sp.approved) })} />}
       {sp.saved && <Notice tone="cyan">{tc("saved")}</Notice>}
       {sp.scoped && <Notice>{t("scopedNotice")}</Notice>}
       {sp.error && <Notice tone="pink">{t(`errors.${["scope", "locked", "forbidden"].includes(sp.error) ? sp.error : "generic"}`)}</Notice>}
@@ -46,7 +48,7 @@ export default async function AssignmentOverview({
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="text-sm">
               {a.scopingApprovedAt ? (
-                <span className="text-emerald-300">✓ {t("scopeApproved")}</span>
+                <span className="text-success">✓ {t("scopeApproved")}</span>
               ) : (
                 <span className="text-ink-3">{t("scopeNotApproved")}</span>
               )}
@@ -168,6 +170,8 @@ export default async function AssignmentOverview({
           </form>
         </Card>
       ) : (
+        <>
+        {a.status !== "DRAFT" && <FlowOverview id={id} />}
         <Card
           title={t("scope")}
           actions={manage && a.status !== "COMPLETED" && a.status !== "ACTIVE" ? <Link href={`/assignments/${id}?edit=1`} className="btn-ghost">{tc("edit")}</Link> : null}
@@ -216,26 +220,9 @@ export default async function AssignmentOverview({
           </dl>
           <p className="mt-5 text-xs text-ink-4">{t("aiDisclaimer")}</p>
         </Card>
+        </>
       )}
 
-      {manage && (
-        <div className="flex flex-wrap gap-2">
-          {a.status === "ACTIVE" && (
-            <form action={setAssignmentStatus}>
-              <input type="hidden" name="id" value={id} />
-              <input type="hidden" name="status" value="COMPLETED" />
-              <SubmitButton className="btn-secondary" confirm={t("confirmComplete")}>{t("markCompleted")}</SubmitButton>
-            </form>
-          )}
-          {a.status !== "COMPLETED" && a.status !== "CANCELLED" && (
-            <form action={setAssignmentStatus}>
-              <input type="hidden" name="id" value={id} />
-              <input type="hidden" name="status" value="CANCELLED" />
-              <SubmitButton className="btn-ghost" confirm={t("confirmCancel")}>{t("cancelAssignment")}</SubmitButton>
-            </form>
-          )}
-        </div>
-      )}
     </div>
   );
 }

@@ -132,7 +132,7 @@ export default function Styleguide() {
 
       <Section title="Forløb (signatur)" note="De 7 trin Scope → Betalt. Cyan ring = der venter noget på dig.">
         <div className="flex items-center gap-8">
-          <LifecycleRing index={5} size={120} />
+          <div className="shrink-0"><LifecycleRing index={5} size={120} /></div>
           <div className="flex gap-3">
             <ScoreRing score={94} />
             <ScoreRing score={78} />

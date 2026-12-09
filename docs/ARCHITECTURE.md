@@ -1,5 +1,7 @@
 # Arkitektur
 
+> Visuel arkitekturtegning med status på moduler, mangler, tredjeparter og abonnementer: [`docs/arkitektur/index.html`](arkitektur/index.html). Den holdes ajour efter rytmen i `CLAUDE.md`.
+
 ## Overblik
 
 En enkelt Next.js-applikation (App Router) med server-rendering og **server actions** til alle mutationer. Der er intet separat API-lag. Server actions validerer adgang ved hvert kald, og de få REST-endpoints under `src/app/api` bruges til filer, PDF, CSV, GDPR-eksport, Auth.js og cron.

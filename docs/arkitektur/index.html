@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grvty – arkitektur og status</title>
+<meta name="claude:search" content="Arkitekturtegning for platformen Grvty: hvilke moduler der er bygget, hvad der mangler, og hvilke tredjepartstjenester og abonnementer platformen bruger. En mørk side med en stor systemtegning over brugere, domæne, Render-hosting, database og eksterne tjenester, efterfulgt af tabeller over moduler, roadmap og månedlige omkostninger.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nøgtern systemoversigt til ejer og investor, Grvtys egen stemme
+   IDEA: en driftsplan tegnet som platformens eget "rum": brugere → domæne → Render → tjenester
+   PICTURE: én stor systemtegning med modulfelter farvet efter status (bygget, delvist, planlagt)
+   COLOUR and TYPE: Grvtys designsystem: dybt rum, violet for bygget, cyan for "kræver handling"; Inter
+   LAYOUT: titel + nøgletal, tegningen i fuld bredde, derefter moduler, mangler og abonnementer */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f4ff,#020207);--surface:light-dark(#ffffff,#0e0a22);--surface2:light-dark(#efebff,#15103a);
+--line:light-dark(#d9d3f5,rgb(255 255 255/.13));--ink:light-dark(#140f33,#f3f0ff);--ink2:light-dark(#2d2754,#d6d0f5);
+--ink3:light-dark(#5b5480,#a39dc4);--violet:#6e3bff;--tile:light-dark(#6e3bff,#5a2ee8);--cyan:light-dark(#0a93b0,#4fe3ff);
+--lilac:light-dark(#5a2ee8,#b9a8ff);--ok:light-dark(#0f8a5f,#5be3b0);--warn:light-dark(#a86400,#ffc86b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.04em;font-weight:800;margin:0;text-wrap:balance}
+h1 span{color:var(--lilac)}
+h2{font-size:24px;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--ink3);max-width:68ch;margin:12px 0 0}
+.date{color:var(--ink3);font-size:13px;margin-top:6px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:28px}
+.kpi{background:var(--surface);padding:16px 18px}.kpi b{display:block;font-size:clamp(24px,3vw,32px);letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--ink3);font-size:13px}
+.k-b b{color:var(--lilac)}.k-p b{color:var(--cyan)}.k-m b{color:var(--ink2)}
+figure{margin:0}.diagram{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:10px}
+.dscroll{overflow-x:auto}.dscroll svg{display:block;width:100%;min-width:860px;height:auto;color:var(--ink3)}
+figcaption{color:var(--ink3);font-size:14px;margin-top:12px;max-width:80ch}
+.legend{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px;font-size:14px;color:var(--ink2)}
+.legend i{display:inline-block;width:18px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:7px}
+.lg-b{background:var(--tile)}.lg-p{border:2px solid var(--cyan)}.lg-e{border:1.5px solid var(--ink3)}.lg-m{border:1.5px dashed var(--ink3)}
+.lg-ai{width:10px!important;height:10px!important;border-radius:50%!important;background:var(--cyan)}
+/* svg classes */
+.reg{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:6 6}
+.box{fill:var(--surface2);stroke:var(--line);stroke-width:1.2}
+.tb{fill:var(--tile)}.tp{fill:var(--surface);stroke:var(--cyan);stroke-width:2}
+.ext{fill:var(--surface);stroke:var(--ink3);stroke-width:1.2}.plan{fill:none;stroke:var(--ink3);stroke-width:1.2;stroke-dasharray:5 5}
+.usr{fill:var(--surface);stroke:var(--line)}
+.tl{fill:#fff;font:600 12px Inter,sans-serif}.tlp{fill:var(--ink);font:600 12px Inter,sans-serif}
+.tx{fill:var(--ink);font:700 13.5px Inter,sans-serif}.ts{fill:var(--ink3);font:500 12px Inter,sans-serif}
+.lab{fill:var(--ink3);font:500 11.5px Inter,sans-serif}.sec{fill:var(--ink2);font:700 13px Inter,sans-serif}
+.ar{stroke:currentColor;stroke-width:1.4;fill:none}.ard{stroke:currentColor;stroke-width:1.2;fill:none;stroke-dasharray:4 4}
+.dot{fill:var(--cyan)}
+/* tables */
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--ink3);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600}#modtable td:last-child{white-space:nowrap}.muted{color:var(--ink3)}.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;white-space:nowrap;font-size:12.5px;font-weight:600;border-radius:999px;padding:2px 10px;border:1px solid}
+.p-b{color:var(--ok);border-color:currentColor}.p-p{color:var(--warn);border-color:currentColor}.p-m{color:var(--ink3);border-color:var(--line)}.p-ai{color:var(--cyan);border-color:currentColor}
+ul.todo{margin:8px 0 0;padding:0;list-style:none}ul.todo li{padding:10px 0;border-bottom:1px solid var(--line)}ul.todo li:last-child{border:0}
+ul.todo b{display:block}ul.todo span{color:var(--ink3);font-size:14.5px}
+.total td{font-weight:700;border-top:2px solid var(--line)}
+.note{color:var(--ink3);font-size:13px;margin-top:14px}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.nav a{color:var(--ink2);text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+.nav a:hover,.nav a:focus-visible{border-color:var(--violet);color:var(--ink);outline:none}
+.scroll{overflow-x:auto}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink3);font-weight:500}.stack td:empty{display:none}.num{text-align:start}}
+html{scroll-padding-top:24px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Sådan hænger Grvty sammen. <span>Og hvad der mangler.</span></h1>
+  <p class="lead">Pilotversionen kører i produktion på app.grvty.dk. Tegningen viser modulerne i appen, hvor de kører, og hvilke eksterne tjenester de taler med. Planlagte integrationer er stiplede.</p>
+  <div class="date">Status pr. 9. december 2026</div>
+  <div class="kpis">
+    <div class="kpi k-b"><b>17</b><small>moduler bygget og i drift</small></div>
+    <div class="kpi k-p"><b>1 + 3</b><small>delvist: daglige jobs, plus 3 moduler hvor AI venter på nøgle</small></div>
+    <div class="kpi k-m"><b>4 + 7</b><small>planlagte integrationer og funktioner</small></div>
+    <div class="kpi"><b>ca. 100–120 kr.</b><small>pr. måned i drift (plus domæne)</small></div>
+  </div>
+  <nav class="nav" aria-label="Sektioner"><a href="#tegning">Tegning</a><a href="#moduler">Moduler</a><a href="#mangler">Det der mangler</a><a href="#abonnementer">Tredjeparter og abonnementer</a><a href="#log">Ændringslog</a></nav>
+</div></header>
+
+<section class="band" id="tegning" style="padding-top:0"><div class="wrap">
+<figure class="diagram">
+<div class="dscroll">
+<svg viewBox="0 0 1200 760" role="img" aria-label="Brugere går via app.grvty.dk til Grvty-appen på Render i Frankfurt. Appen har 18 moduler og en PostgreSQL-database og taler med Brevo, Anthropic, Google og Microsoft samt GitHub. Fire integrationer er planlagt: regnskab, betaling, e-signatur og MitID.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+<!-- brugere -->
+<text class="sec" x="20" y="96">Brugere</text>
+<g id="users"></g>
+<path class="ar" d="M178 130V274M178 203H196" marker-end="url(#ah)"/>
+
+<!-- domæne -->
+<rect class="ext" x="200" y="158" width="160" height="90" rx="14"/>
+<text class="tx" x="280" y="190" text-anchor="middle">app.grvty.dk</text>
+<text class="ts" x="280" y="210" text-anchor="middle">DNS hos One.com</text>
+<text class="ts" x="280" y="228" text-anchor="middle">.dk via Punktum dk</text>
+<path class="ar" d="M360 203H418" marker-end="url(#ah)"/>
+<text class="lab" x="389" y="194" text-anchor="middle">HTTPS</text>
+
+<!-- render -->
+<rect class="reg" x="400" y="56" width="462" height="700" rx="22"/>
+<text class="sec" x="420" y="84">Render · Frankfurt (EU)</text>
+<rect class="box" x="418" y="98" width="426" height="484" rx="16"/>
+<text class="tx" x="436" y="124">Grvty web service</text>
+<text class="ts" x="570" y="124">Next.js i Docker · da/en</text>
+<g id="tiles"></g>
+
+<path class="ar" d="M631 582V626" marker-end="url(#ah)"/>
+<text class="lab" x="642" y="608">SQL · intern forbindelse</text>
+<rect class="box" x="418" y="630" width="426" height="108" rx="16"/>
+<text class="tx" x="436" y="660">PostgreSQL 16</text>
+<text class="ts" x="436" y="682">Alle data, filer (CV'er, beviser, PDF'er)</text>
+<text class="ts" x="436" y="702">og revisionslog. Ligger i EU.</text>
+
+<!-- tredjeparter -->
+<text class="sec" x="960" y="84">Tredjeparter i brug</text>
+<g id="ext"></g>
+<text class="sec" x="960" y="438">Planlagte integrationer</text>
+<g id="plan"></g>
+</svg>
+</div>
+<figcaption>Alt kører i én app på Render med én database. Mail går gennem Brevo, AI gennem Anthropic (når nøglen er sat ind), og GitHub leverer både nye versioner og de daglige jobs. De fire stiplede integrationer er forberedt i datamodellen, men ikke bygget.</figcaption>
+<div class="legend">
+  <span><i class="lg-b"></i>Bygget og i drift</span><span><i class="lg-p"></i>Delvist / kræver opsætning</span>
+  <span><i class="lg-e"></i>Ekstern tjeneste</span><span><i class="lg-m"></i>Planlagt, ikke bygget</span><span><i class="lg-ai"></i>Bruger AI (Anthropic-nøgle)</span>
+</div>
+</figure>
+</div></section>
+
+<section class="band" id="moduler" style="padding-top:8px"><div class="wrap">
+  <h2>Moduler i appen</h2>
+  <p class="lead" style="margin-top:0">Hvert modul i tegningen og det, det indeholder i dag.</p>
+  <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Modul</th><th>Indhold</th><th>Status</th></tr></thead><tbody id="modtable"></tbody></table></div>
+</div></section>
+
+<section class="band" id="mangler" style="padding-top:8px"><div class="wrap">
+  <h2>Det der mangler</h2>
+  <p class="lead" style="margin-top:0">Til venstre det, der skal på plads, før rigtige kunder og data kommer ind. Til højre funktioner på roadmap.</p>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><b>Før rigtige kunder</b><ul class="todo" id="ops"></ul></div>
+    <div class="card"><b>Funktioner på roadmap</b><ul class="todo" id="road"></ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="abonnementer" style="padding-top:8px"><div class="wrap">
+  <h2>Tredjeparter og abonnementer</h2>
+  <p class="lead" style="margin-top:0">Alle tjenester platformen bruger eller er forberedt til, med plan og ca. pris.</p>
+  <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Tjeneste</th><th>Bruges til</th><th>Plan</th><th class="num">Pris pr. måned</th><th>Status</th></tr></thead><tbody id="subs"></tbody></table></div>
+  <p class="note">Priserne er vejledende ud fra leverandørernes mindste planer. Tjek de aktuelle priser hos den enkelte leverandør og på dine fakturaer. Kilde: repository'et (docs/ROADMAP.md, docs/HOSTING.md) og opsætningen af produktion i december 2026.</p>
+</div></section>
+
+<section class="band" id="log" style="padding-top:8px"><div class="wrap">
+  <h2>Ændringslog</h2>
+  <p class="lead" style="margin-top:0">Tegningen opdateres i samme commit som de ændringer, den beskriver. Nyeste øverst.</p>
+  <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Dato</th><th>Ændring</th></tr></thead><tbody>
+    <!-- LOG: tilføj nye rækker her, nyeste øverst -->
+    <tr><td style="white-space:nowrap">9. dec. 2026</td><td>Første version: 18 moduler, produktion på Render og app.grvty.dk, Brevo-mail, planlagte integrationer og abonnementer.</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const users=['Konsulent','Kunde','Originator','Admin'];
+document.getElementById('users').innerHTML=users.map((u,i)=>`<rect class="usr" x="20" y="${112+i*48}" width="148" height="36" rx="18"/><text class="tlp" x="94" y="${135+i*48}" text-anchor="middle">${u}</text>`).join('');
+
+// [navn i tegning (linjer), status b|p, ai, indhold]
+const mods=[
+ [['Login og 2FA'],'b',0,'Login-link på mail, tofaktor (TOTP), roller og sessioner. Google/Microsoft-login er kodet, men ikke slået til.','Login og sikkerhed'],
+ [['Invitation og','optagelse'],'b',0,'Invitationer, ansøgning og admin-godkendelse af nye medlemmer.','Invitation og optagelse'],
+ [['Onboarding','og profil'],'b',1,'CV-upload, AI-analyse og AI-interview, profil med kildemarkering, certificeringer.','Onboarding og profil'],
+ [['Vilkår og','kalender'],'b',0,'"Din tid, dine vilkår": dagsfliser, pris, kontraktlængde, synlighed og 4-ugers kalender.','Vilkår og kalender'],
+ [['Opgaver og','scoping'],'b',1,'Opret opgave, AI-scoping af leverancer, varighed og budget, publicering.','Opgaver og AI-scoping'],
+ [['SoW, PDF og','ændringer'],'b',0,'Statement of Work med versioner, låst godkendelse (hash), PDF og change requests.','SoW og ændringer'],
+ [['Matching og','opgavetavle'],'b',1,'AI- og nøgleordsmatching med score, opgavetavle for konsulenter.','Matching og opgavetavle'],
+ [['Fortrolige','søgeagenter'],'b',0,'Diskrete søgninger med trinvis afsløring af identitet og NDA.','Fortrolige søgeagenter'],
+ [['Team og','afsløring'],'b',0,'Team pr. opgave, accept, satser og allokering.','Team'],
+ [['Beskeder og','notifikationer'],'b',0,'Tråd pr. opgave og match, notifikationscenter og mails.','Beskeder og notifikationer'],
+ [['Tid og','godkendelser'],'b',0,'Ugentlig tidsregistrering, milepæle og godkendelse, også flere på én gang.','Tid og godkendelser'],
+ [['Fakturagrundlag','og gebyr'],'b',0,'Månedligt grundlag, 3 % gebyr oven i prisen, PDF og CSV-eksport.','Fakturagrundlag og gebyr'],
+ [['Referral og','udbetalinger'],'b',0,'Referral til den der bragte opgaven ind. Udbetalinger registreres manuelt af admin.','Referral og udbetalinger'],
+ [['Omdømme og','feedback'],'b',0,'Feedback efter afsluttet opgave, antal gennemførte opgaver, verificerede certifikater.','Omdømme og feedback'],
+ [['Admin og','revisionslog'],'b',0,'Medlemmer, opgaver, afregning, gebyrsats, revisionslog og designsystem-side.','Admin'],
+ [['Juridisk','og GDPR'],'b',0,'Versionerede vilkår og politikker, accept, dataeksport og sletning af konto.','Juridisk og GDPR'],
+ [['Overblik og','søgning'],'b',0,'Overblik pr. rolle, næste skridt, forløbsring og global søgning (Ctrl+K).','Overblik og søgning'],
+ [['Daglige jobs'],'p',0,'Påmindelser og søgeagenter én gang i døgnet. Koden kører, men GitHub-hemmelighederne er ikke sat ind endnu.','Daglige jobs'],
+];
+let t='';
+mods.forEach((m,i)=>{const c=i%3,r=Math.floor(i/3),x=432+c*136,y=140+r*72,w=126,h=62;
+ t+=`<rect class="${m[1]==='b'?'tb':'tp'}" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>`;
+ const cls=m[1]==='b'?'tl':'tlp',L=m[0],y0=y+h/2+4-(L.length-1)*8;
+ L.forEach((l,j)=>t+=`<text class="${cls}" x="${x+w/2}" y="${y0+j*16}" text-anchor="middle">${esc(l)}</text>`);
+ if(m[2])t+=`<circle class="dot" cx="${x+w-11}" cy="${y+11}" r="4.5"/>`;});
+document.getElementById('tiles').innerHTML=t;
+
+// tredjeparter: navn, linje, stil, pil-label, retning (1 = app → tjeneste, -1 = tjeneste → app)
+const ext=[
+ ['Brevo','E-mail · login-links','ext','SMTP · port 587',1],
+ ['Anthropic Claude','AI · ikke aktiveret','tp','API-kald',1],
+ ['Google · Microsoft','Login · forberedt','tp','OAuth (valgfri)',1],
+ ['GitHub','Kode · CI · daglige jobs','ext','push → deploy',-1],
+];
+let e='';
+ext.forEach((x,i)=>{const y=100+i*78,cy=y+32;
+ e+=`<rect class="${x[2]}" x="960" y="${y}" width="220" height="64" rx="14"/><text class="tx" x="976" y="${y+27}">${esc(x[0])}</text><text class="ts" x="976" y="${y+47}">${esc(x[1])}</text>`;
+ e+= x[4]>0?`<path class="ar" d="M846 ${cy}H956" marker-end="url(#ah)"/>`:`<path class="ar" d="M958 ${cy-8}H848" marker-end="url(#ah)"/>`;
+ e+=`<text class="lab" x="902" y="${cy-(x[4]>0?7:15)}" text-anchor="middle">${esc(x[3])}</text>`;});
+e+=`<path class="ar" d="M958 ${100+3*78+44}H848" marker-end="url(#ah)"/><text class="lab" x="902" y="${100+3*78+60}" text-anchor="middle">kl. 06:15 UTC</text>`;
+document.getElementById('ext').innerHTML=e;
+
+const plan=[['Regnskab','e-conomic eller Dinero'],['Betaling','Stripe Connect'],['E-signatur','Penneo eller DocuSign'],['MitID','Login og signering']];
+document.getElementById('plan').innerHTML=plan.map((p,i)=>{const y=452+i*74,cy=y+29;return `<rect class="plan" x="960" y="${y}" width="220" height="58" rx="14"/><text class="tx" x="976" y="${y+25}">${esc(p[0])}</text><text class="ts" x="976" y="${y+44}">${esc(p[1])}</text><path class="ard" d="M864 ${cy}H956"/>`}).join('');
+
+const pill={b:'<span class="pill p-b">Bygget</span>',p:'<span class="pill p-p">Delvist</span>'};
+document.getElementById('modtable').innerHTML=mods.map(m=>`<tr><td>${esc(m[4])}</td><td class="muted">${esc(m[3])}</td><td>${pill[m[1]]}${m[2]?' <span class="pill p-ai">AI</span>':''}</td></tr>`).join('');
+
+const ops=[
+ ['Sæt de daglige jobs i gang','To hemmeligheder på GitHub: APP_URL og CRON_SECRET (trin 6 i HOSTING.md).'],
+ ['Aktivér AI (valgfrit)','Nøgle fra console.anthropic.com indsættes i Render som ANTHROPIC_API_KEY.'],
+ ['Databehandleraftaler','Med Render, Brevo og Anthropic, før der kommer persondata ind.'],
+ ['Advokatgennemgang','Vilkår, privatlivspolitik, SoW- og NDA-skabeloner er udkast. Fakturering på vegne af medlemmer skal afklares.'],
+ ['Google- og Microsoft-login (valgfrit)','Kræver app-registrering hos Google og Microsoft og nøgler i Render.'],
+];
+const road=[
+ ['Regnskab (e-conomic eller Dinero)','Opret fakturaer automatisk, når et grundlag er godkendt, og synkronisér betalinger.'],
+ ['Betaling (Stripe Connect)','Automatiske udbetalinger til konsulentselskaber.'],
+ ['E-signatur og MitID','Send den låste SoW-PDF til signering, og log ind med MitID.'],
+ ['Trappe-gebyr, mødebooking og LinkedIn-import','Fx 2 % over 1,5 mio., kalenderlink i tråde, profilimport med tilladelse.'],
+ ['UI-runde 2','10 fund: forklaring af fagord, fejlbeskeder, én samlet AI-advarsel, datavisualisering og formularer på mobil.'],
+ ['Automatiske browsertests i CI','Playwright-testsuite for de vigtigste forløb.'],
+ ['Fase 2 og 3','Rigere omdømme, AI-forslag til teams, mail-digest fra søgeagenter, equity-partnere, investor-økosystem og flere valutaer.'],
+];
+const li=a=>a.map(x=>`<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`).join('');
+document.getElementById('ops').innerHTML=li(ops);document.getElementById('road').innerHTML=li(road);
+
+const st={a:'<span class="pill p-b">Aktiv</span>',p:'<span class="pill p-p">Mangler opsætning</span>',n:'<span class="pill p-m">Ikke aktiveret</span>',f:'<span class="pill p-m">Planlagt</span>'};
+const subs=[
+ ['Render: web service','Kører Grvty-appen','Starter','ca. 50 kr.','a'],
+ ['Render: PostgreSQL','Database og filer','Mindste betalte','ca. 50 kr.','a'],
+ ['Brevo','Login-links og notifikationer på mail','Free (300 mails/dag)','0 kr.','a'],
+ ['One.com','Domænet grvty.dk og DNS','Domæneabonnement','årligt, se faktura','a'],
+ ['Punktum dk','Registrering af .dk (via One.com)','Indeholdt','0 kr.','a'],
+ ['GitHub','Kode, automatiske tests og daglige jobs','Free','0 kr.','p'],
+ ['Anthropic API','AI: CV, interview, scoping, matching','Betaling pr. brug','afhænger af brug','n'],
+ ['Google og Microsoft','Login med eksisterende konto','Gratis','0 kr.','n'],
+ ['e-conomic / Dinero','Regnskab','Ikke valgt','–','f'],
+ ['Stripe Connect','Udbetalinger','Gebyr pr. transaktion','–','f'],
+ ['Penneo / DocuSign','E-signatur','Ikke valgt','–','f'],
+];
+document.getElementById('subs').innerHTML=subs.map(s=>`<tr><td>${esc(s[0])}</td><td class="muted">${esc(s[1])}</td><td>${esc(s[2])}</td><td class="num">${esc(s[3])}</td><td>${st[s[4]]}</td></tr>`).join('')+
+ `<tr class="total"><td>I alt i drift</td><td class="muted">Render og Brevo</td><td></td><td class="num">ca. 100–120 kr.</td><td></td></tr>`;
+}
+</script>
+</body>
+</html>

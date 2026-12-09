@@ -161,6 +161,7 @@ html{scroll-padding-top:24px}
   <p class="lead" style="margin-top:0">Tegningen opdateres i samme commit som de ændringer, den beskriver. Nyeste øverst.</p>
   <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Dato</th><th>Ændring</th></tr></thead><tbody>
     <!-- LOG: tilføj nye rækker her, nyeste øverst -->
+    <tr><td style="white-space:nowrap">9. dec. 2026</td><td>Designsystem-fanen er fjernet fra Admin. Designsystemet bor nu kun i designmodellen i Claude (Grvty designmodel), med DESIGN.md som regelsæt i repoet.</td></tr>
     <tr><td style="white-space:nowrap">9. dec. 2026</td><td>grvty.dk og www.grvty.dk peger nu også på Render og sender videre til app.grvty.dk.</td></tr>
     <tr><td style="white-space:nowrap">9. dec. 2026</td><td>Første version: 18 moduler, produktion på Render og app.grvty.dk, Brevo-mail, planlagte integrationer og abonnementer.</td></tr>
   </tbody></table></div>
@@ -188,7 +189,7 @@ const mods=[
  [['Fakturagrundlag','og gebyr'],'b',0,'Månedligt grundlag, 3 % gebyr oven i prisen, PDF og CSV-eksport.','Fakturagrundlag og gebyr'],
  [['Referral og','udbetalinger'],'b',0,'Referral til den der bragte opgaven ind. Udbetalinger registreres manuelt af admin.','Referral og udbetalinger'],
  [['Omdømme og','feedback'],'b',0,'Feedback efter afsluttet opgave, antal gennemførte opgaver, verificerede certifikater.','Omdømme og feedback'],
- [['Admin og','revisionslog'],'b',0,'Medlemmer, opgaver, afregning, gebyrsats, revisionslog og designsystem-side.','Admin'],
+ [['Admin og','revisionslog'],'b',0,'Medlemmer, opgaver, afregning, gebyrsats og revisionslog. Designsystemet bor i designmodellen i Claude, ikke i platformen.','Admin'],
  [['Juridisk','og GDPR'],'b',0,'Versionerede vilkår og politikker, accept, dataeksport og sletning af konto.','Juridisk og GDPR'],
  [['Overblik og','søgning'],'b',0,'Overblik pr. rolle, næste skridt, forløbsring og global søgning (Ctrl+K).','Overblik og søgning'],
  [['Daglige jobs'],'p',0,'Påmindelser og søgeagenter én gang i døgnet. Koden kører, men GitHub-hemmelighederne er ikke sat ind endnu.','Daglige jobs'],

@@ -30,6 +30,26 @@ Sådan opdateres den:
 
 Rene rettelser (fejlrettelser, tekst, styling uden ny funktion) kræver ikke opdatering.
 
+## Rytme: designmodellen holdes ajour
+
+Designsystemet vises **ikke** i platformen. Det bor to steder:
+
+- `DESIGN.md` i repoet: regler og tokens. Læses før alt UI-arbejde.
+- **Grvty designmodel** i Claude: det visuelle opslagsværk og lærredet for nye
+  skærme. Design-canvas med slug `25a2f41d-727b-4423-a1e1-a50b490d5554`
+  (https://claude.ai/artifact/5eZFwXLMez4PRyirchbues). Artboards ligger under
+  `project/` (`Main.dc.html` = grundlag, `Komponenter.dc.html`, `Signaturer.dc.html`).
+
+Byg aldrig en designsystem- eller styleguide-side ind i appen igen.
+
+Ved hver commit, der ændrer et token i `globals.css`/`DESIGN.md`, eller tilføjer,
+ændrer eller fjerner en komponent i `src/components/ui.tsx` eller
+`src/components/ds/`, opdateres designmodellen i samme omgang:
+
+1. Læs det berørte artboard fra canvasset (`read_file`), ret det, så det matcher koden.
+2. Publicér ændringen med `publish_files` (mode `patch`) til slug ovenfor.
+3. Nye skærme skitseres som nye artboards i designmodellen, før de bygges.
+
 ## Git
 
 - Commit aldrig `.env` eller andre filer med hemmeligheder.

@@ -265,7 +265,7 @@ export const en: Messages = {
     accept: "Accept invitation",
   },
   admin: {
-    tabs: { overview: "Overview", members: "Members", assignments: "Assignments", billing: "Billing", legal: "Legal texts", settings: "Settings", audit: "Audit log", styleguide: "Design system" },
+    tabs: { overview: "Overview", members: "Members", assignments: "Assignments", billing: "Billing", legal: "Legal texts", settings: "Settings", audit: "Audit log" },
     pendingApplications: "Applications awaiting approval",
     noPending: "No applications are waiting.",
     accountType: { CONSULTANT: "Consultant", CLIENT: "Company" },

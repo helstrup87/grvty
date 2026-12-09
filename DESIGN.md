@@ -149,6 +149,8 @@ components:
 
 # Grvty – designsystem
 
+Denne fil er regelsættet. Det visuelle opslagsværk er **Grvty designmodel** i Claude (https://claude.ai/artifact/5eZFwXLMez4PRyirchbues). Designsystemet vises ikke i platformen.
+
 ## Overview
 
 Grvty arver sin verden fra investorpræsentationen: dybt rum (`space`), violet og cyan som energi, den glødende ring som symbol og hvide, tætte Inter-overskrifter, hvor nøgleordet står i lilla ("Din tid. **Dine vilkår.**").

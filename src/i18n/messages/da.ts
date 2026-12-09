@@ -263,7 +263,7 @@ export const da = {
     accept: "Acceptér invitation",
   },
   admin: {
-    tabs: { overview: "Overblik", members: "Medlemmer", assignments: "Opgaver", billing: "Afregning", legal: "Juridiske tekster", settings: "Indstillinger", audit: "Revisionslog", styleguide: "Designsystem" },
+    tabs: { overview: "Overblik", members: "Medlemmer", assignments: "Opgaver", billing: "Afregning", legal: "Juridiske tekster", settings: "Indstillinger", audit: "Revisionslog" },
     pendingApplications: "Ansøgninger der afventer godkendelse",
     noPending: "Ingen ansøgninger afventer.",
     accountType: { CONSULTANT: "Konsulent", CLIENT: "Virksomhed" },

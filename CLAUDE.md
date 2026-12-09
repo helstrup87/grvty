@@ -38,9 +38,14 @@ Designsystemet vises **ikke** i platformen. Det bor to steder:
 - **Grvty designmodel** i Claude: det visuelle opslagsværk og lærredet for nye
   skærme. Design-canvas med slug `25a2f41d-727b-4423-a1e1-a50b490d5554`
   (https://claude.ai/artifact/5eZFwXLMez4PRyirchbues). Artboards ligger under
-  `project/` (`Main.dc.html` = grundlag, `Komponenter.dc.html`, `Signaturer.dc.html`).
+  `project/` (`Main.dc.html` = grundlag, `Komponenter.dc.html`, `Signaturer.dc.html`,
+  `Logo.dc.html`).
 
 Byg aldrig en designsystem- eller styleguide-side ind i appen igen.
+
+Logoet bygges altid efter `Logo.dc.html` (opbygning, størrelsestrin, baggrunde),
+uanset flade: app, e-mail, PDF, favicon, slides. Tabellen "Hvor det bruges" på
+artboardet opdateres, når en flade rettes eller kommer til.
 
 Ved hver commit, der ændrer et token i `globals.css`/`DESIGN.md`, eller tilføjer,
 ændrer eller fjerner en komponent i `src/components/ui.tsx` eller

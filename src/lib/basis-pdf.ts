@@ -1,4 +1,5 @@
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { LineCapStyle, PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { MARK_SEGMENTS, MARK_SEGMENT_STROKE, LOCKUP, WORDMARK_D } from "@/components/brand-paths";
 import type { BasisFull } from "@/components/basis-card";
 import { formatMoney, formatNumber, formatPct } from "./money";
 
@@ -20,7 +21,12 @@ export async function renderBasisPdf(b: BasisFull & { assignment: { reference: s
     page.drawText(clean(s), { x: xRight - w, y, size, font: f });
   };
   const m = (v: { toString(): string }) => formatMoney(v.toString(), b.currency, locale);
-  text("grvty", 50, 20, bold, rgb(0.43, 0.23, 1));
+  // Logo (lys version): mærket i gradient-segmenter, ordmærket i #07080C. Grundlinje på y, 18 pt.
+  const ls = 18 / LOCKUP.unitsPerEm;
+  for (const seg of MARK_SEGMENTS) {
+    page.drawSvgPath(seg.d, { x: 50, y, scale: ls, borderColor: rgb(...seg.rgb), borderWidth: MARK_SEGMENT_STROKE, borderLineCap: LineCapStyle.Round });
+  }
+  page.drawSvgPath(WORDMARK_D, { x: 50 + LOCKUP.wordTx * ls, y, scale: ls, color: rgb(7 / 255, 8 / 255, 12 / 255) });
   y -= 26;
   text(L("Fakturagrundlag", "Invoice basis"), 50, 16, bold);
   y -= 18;

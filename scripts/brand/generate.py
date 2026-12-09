@@ -1,7 +1,8 @@
 """
 Genererer Grvtys logofiler ud fra én kilde (designmodellen › Logo, retning B "Åben bane").
 
-Kør:  python3 scripts/brand/generate.py <sti til Inter 800 .ttf/.woff2>
+Kør:  python3 scripts/brand/generate.py <sti til Sora 500 .ttf/.woff2>
+      (fx fra npm-pakken @fontsource/sora: files/sora-latin-500-normal.woff2)
 Kræver: pip install fonttools brotli uharfbuzz
 Skriver: src/components/brand-paths.ts, public/brand/*.svg, src/app/icon.svg
 PNG-filerne laves bagefter med: node scripts/brand/png.js
@@ -18,7 +19,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 # ── Mærket: åben, vippet bane i en 48×48-boks ──────────────────────────
 CX, CY, RX, RY, ROT = 24, 24, 20, 11, -18  # ellipse, grader
 A0, A1 = -50, 250                           # buen går over toppen; åbning nederst til højre
-STROKE = {"lockup": 5.2, "ikon32": 5.2, "ikon16": 6.2}
+STROKE = {"lockup": 3.2, "ikon32": 4.2, "ikon16": 5.2}  # tynd bane; kraftigere i små ikoner
 VIOLET, CYAN = (0x6E, 0x3B, 0xFF), (0x4F, 0xE3, 0xFF)
 GRAD = dict(x1=4, y1=34, x2=44, y2=14)
 
@@ -50,10 +51,11 @@ for i in range(N):
     c = [round((VIOLET[j] + (CYAN[j] - VIOLET[j]) * t) / 255, 3) for j in range(3)]
     SEG.append({"d": d, "rgb": c})
 
-# ── Ordmærket: "grvty" i Inter 800, kerning + spatiering −0,04 em ─────
+# ── Ordmærket: "grvty" i Sora 500, kerning + spatiering −0,03 em ──────
+TRACK = -0.03
 font_path = sys.argv[1]
 tt = TTFont(font_path); tt.flavor = None
-tmp = ROOT / "scripts/brand/.inter800.ttf"; tt.save(tmp)
+tmp = ROOT / "scripts/brand/.wordmark.ttf"; tt.save(tmp)
 face = hb.Face(hb.Blob.from_file_path(str(tmp))); hbf = hb.Font(face); upm = face.upem
 buf = hb.Buffer(); buf.add_str("grvty"); buf.guess_segment_properties(); hb.shape(hbf, buf, {"kern": True})
 gs = tt.getGlyphSet(); order = tt.getGlyphOrder()
@@ -61,7 +63,7 @@ pen = SVGPathPen(gs, ntos=lambda v: f"{v:.0f}"); bp = BoundsPen(gs); x = 0
 for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
     t = (1, 0, 0, -1, x + pos.x_offset, 0)
     gs[order[info.codepoint]].draw(TransformPen(pen, t)); gs[order[info.codepoint]].draw(TransformPen(bp, t))
-    x += pos.x_advance - 0.04 * upm
+    x += pos.x_advance + TRACK * upm
 tmp.unlink()
 WORD_D = pen.getCommands()
 wx0, wy0, wx1, wy1 = bp.bounds
@@ -77,6 +79,15 @@ top = min(wy0, -XH / 2 - (my1 - my0) * scale / 2)
 bottom = wy1
 width = word_tx + wx1
 VB = [0, round(top), round(width), round(bottom - top)]
+
+# Segmenterne flyttet ind i det vandrette logos koordinater (til PDF)
+def tf(d):
+    out = []
+    for tok in d.replace("M", "").split(" L"):
+        x, y = map(float, tok.split())
+        out.append(f"{f(mark_tx + x * scale)} {f(mark_ty + y * scale)}")
+    return "M" + " L".join(out)
+SEG_LOCKUP = [{"d": tf(sg["d"]), "rgb": sg["rgb"]} for sg in SEG]
 
 def grad(id_): return (f'<linearGradient id="{id_}" gradientUnits="userSpaceOnUse" x1="{GRAD["x1"]}" y1="{GRAD["y1"]}" x2="{GRAD["x2"]}" y2="{GRAD["y2"]}">'
                        f'<stop offset="0" stop-color="#6E3BFF"/><stop offset="1" stop-color="#4FE3FF"/></linearGradient>')
@@ -100,7 +111,7 @@ out = ROOT / "public/brand"; out.mkdir(parents=True, exist_ok=True)
 (ROOT / "src/app/icon.svg").write_text(icon(STROKE["ikon16"]))
 
 ts = f"""// Genereret af scripts/brand/generate.py – ret ikke i hånden.
-// Kilde: designmodellen › Logo (retning B, "Åben bane"). Ordmærket er Inter 800 med −0,04 em spatiering.
+// Kilde: designmodellen › Logo (retning B, "Åben bane"). Ordmærket er Sora 500 med −0,03 em spatiering.
 
 /** Mærket: åben, vippet bane i en 48×48-boks. */
 export const MARK_D = {json.dumps(MARK_D)};
@@ -115,8 +126,9 @@ export const WORDMARK_D = {json.dumps(WORD_D)};
 /** Vandret logo: viewBox og placering af mærke og ordmærke. */
 export const LOCKUP = {json.dumps({"viewBox": " ".join(map(str, VB)), "markTx": round(mark_tx, 1), "markTy": round(mark_ty, 1), "markScale": round(scale, 3), "wordTx": round(word_tx, 1), "unitsPerEm": upm})};
 
-/** Mærket delt i segmenter med farve langs gradienten (til PDF, hvor streg-gradient ikke findes). */
-export const MARK_SEGMENTS: {{ d: string; rgb: [number, number, number] }}[] = {json.dumps(SEG)};
+/** Mærket delt i segmenter med farve langs gradienten, i det vandrette logos koordinater (til PDF, hvor streg-gradient ikke findes). */
+export const MARK_SEGMENTS: {{ d: string; rgb: [number, number, number] }}[] = {json.dumps(SEG_LOCKUP)};
+export const MARK_SEGMENT_STROKE = {round(STROKE["lockup"] * scale, 1)};
 """
 (ROOT / "src/components/brand-paths.ts").write_text(ts)
 print("viewBox", VB, "scale", round(scale, 2), "ord-start", round(word_tx), "mærkebredde", round(mark_w))

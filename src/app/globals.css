@@ -154,14 +154,6 @@
     @apply list-decimal space-y-1 pl-5;
   }
 
-  /* Signature: the Grvty ring (logo mark, empty states, brand moments) */
-  .ring-mark {
-    border-radius: 9999px;
-    background: conic-gradient(from 200deg, #6e3bff, #4fe3ff, #ff6fd8, #6e3bff);
-    -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%);
-    mask: radial-gradient(circle, transparent 58%, #000 60%);
-  }
-
   /* Signature: day tiles (week planner, 4-week calendar) */
   .day-consulting {
     background: linear-gradient(160deg, #5a2ee8, #3a1fa8);

@@ -4,6 +4,7 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LOCKUP, MARK_BOX, MARK_D, MARK_GRADIENT, MARK_STROKE, WORDMARK_D } from "./brand-paths";
 
 export function cn(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -109,7 +110,7 @@ export function Field({ label, children, hint, htmlFor }: { label: ReactNode; ch
 export function Empty({ children, action, title }: { children: ReactNode; action?: ReactNode; title?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-8 text-center">
-      <span className="ring-mark mb-3 h-10 w-10" aria-hidden />
+      <Mark className="mb-3 h-[26px]" />
       {title && <div className="font-semibold text-ink">{title}</div>}
       <p className="max-w-sm text-sm text-ink-3">{children}</p>
       {action && <div className="mt-4">{action}</div>}
@@ -132,7 +133,7 @@ export function Notice({ children, tone = "violet" }: { children: ReactNode; ton
 export function Celebrate({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
     <div className="celebrate flex items-center gap-4 rounded-2xl border border-violet/40 bg-[linear-gradient(110deg,rgb(110_59_255/0.22),rgb(14_10_34/1)_60%)] px-5 py-4">
-      <span className="ring-mark h-10 w-10 shrink-0" aria-hidden />
+      <Mark className="h-[26px] shrink-0" />
       <div>
         <div className="font-bold text-ink">{title}</div>
         {children && <div className="text-sm text-ink-3">{children}</div>}
@@ -172,11 +173,46 @@ export function Tabs({ items, active }: { items: { href: string; label: ReactNod
   );
 }
 
-export function Logo({ className }: { className?: string }) {
+function MarkGradient({ id }: { id: string }) {
+  const g = MARK_GRADIENT;
   return (
-    <span className={cn("inline-flex items-center gap-2.5 text-[21px] font-extrabold tracking-[-0.04em] text-ink", className)}>
-      <span className="ring-mark h-[22px] w-[22px]" aria-hidden />
-      grvty
+    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2}>
+      <stop offset="0" stopColor="#6E3BFF" />
+      <stop offset="1" stopColor="#4FE3FF" />
+    </linearGradient>
+  );
+}
+
+/** Mærket: den åbne bane alene (tomme tilstande, fejringer). Højden sættes med className, bredden følger. */
+export function Mark({ className }: { className?: string }) {
+  const [x, y, w, h] = MARK_BOX;
+  return (
+    <svg viewBox={`${x} ${y} ${w} ${h}`} className={cn("w-auto", className)} aria-hidden>
+      <defs>
+        <MarkGradient id="grvty-mark-g" />
+      </defs>
+      <path d={MARK_D} fill="none" stroke="url(#grvty-mark-g)" strokeWidth={MARK_STROKE.lockup} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/**
+ * Vandret logo: mærke + ordmærke (Sora 500) som vektor. Skalerer med skriftstørrelsen (standard 21 px),
+ * så `className="text-lg"` giver logoet i 18 px. Opbygning: designmodellen › Logo.
+ */
+export function Logo({ className }: { className?: string }) {
+  const [, , , vbH] = LOCKUP.viewBox.split(" ").map(Number);
+  return (
+    <span className={cn("inline-flex text-[21px] text-ink", className)}>
+      <svg viewBox={LOCKUP.viewBox} style={{ height: `${vbH / LOCKUP.unitsPerEm}em`, width: "auto" }} role="img" aria-label="grvty">
+        <defs>
+          <MarkGradient id="grvty-logo-g" />
+        </defs>
+        <g transform={`translate(${LOCKUP.markTx} ${LOCKUP.markTy}) scale(${LOCKUP.markScale})`}>
+          <path d={MARK_D} fill="none" stroke="url(#grvty-logo-g)" strokeWidth={MARK_STROKE.lockup} strokeLinecap="round" />
+        </g>
+        <path transform={`translate(${LOCKUP.wordTx} 0)`} fill="currentColor" d={WORDMARK_D} />
+      </svg>
     </span>
   );
 }

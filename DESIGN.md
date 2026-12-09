@@ -153,7 +153,7 @@ Denne fil er regelsættet. Det visuelle opslagsværk er **Grvty designmodel** i 
 
 ## Overview
 
-Grvty arver sin verden fra investorpræsentationen: dybt rum (`space`), violet og cyan som energi, den glødende ring som symbol og hvide, tætte Inter-overskrifter, hvor nøgleordet står i lilla ("Din tid. **Dine vilkår.**").
+Grvty arver sin verden fra investorpræsentationen: dybt rum (`space`), violet og cyan som energi, den åbne bane som symbol og hvide, tætte Inter-overskrifter, hvor nøgleordet står i lilla ("Din tid. **Dine vilkår.**").
 
 Platformen er et **arbejdsredskab** (Operate). Verden bidrager med præcis fire ting: **typografi, farver, tæthed og signaturtrækkene** (forløbsringen, de taktile dage og score-ringen). Layout, navigation og kontroller er velkendte web-mønstre. Det fulde rum (stjernefelt, stor ring, animation) bruges kun i **brand-øjeblikke**: forside, login, tomme tilstande, første match, godkendt SoW og første udbetaling.
 
@@ -172,7 +172,8 @@ Scene: senior-konsulenter og kundegodkendere, der arbejder i korte, fokuserede r
 
 ## Typography
 
-- **Inter** til alt (som præsentationen). Overskrifter i 700–800 med stram afstand. Brødtekst 14 px.
+- **Inter** til al tekst i brugerfladen. Overskrifter i 700–800 med stram afstand. Brødtekst 14 px.
+- **Sora 500** bruges kun i ordmærket, og kun som vektor (aldrig som skrift i UI).
 - **Overskriftsmønstret:** en hvid sætning efterfulgt af et lilla nøgleord. Fx "Godmorgen, Anna. **Tre ting venter.**" Ét nøgleord pr. overskrift.
 - **Ingen små versal-mærkater over overskrifter.** Overskriften bærer sig selv.
 - **Tal:** `font-variant-numeric: tabular-nums` i tabeller, beløb og scorer. Store beløb vises i hele kroner med punktum som tusindtalsseparator ("49.200 kr."). Øre vises kun på fakturagrundlag og PDF.
@@ -208,7 +209,16 @@ Afrundede, bløde former som ringen. Knapper, piller og segmenter er helt runde 
 - **Segmentvælger** erstatter dropdowns med få valg. **Skyder** til priser med et felt for typisk prisniveau.
 - **Godkendelsesliste:** afkrydsning, titel, beløb og "Se"-knap, plus "Godkend N valgte". Elementer, der skal læses (SoW, ændringer), kan ikke vælges i en samlet godkendelse.
 - **Bekræftelser** sker i en dialog i designsystemet med et resumé af hvad og hvor meget. Aldrig browserens `confirm()`.
-- **Tomme tilstande:** lille ring, én sætning og én handling.
+- **Tomme tilstande:** mærket (lille), én sætning og én handling.
+
+## Logo
+
+- **Mærket** er en åben, vippet bane: én tynd streg i gradienten violet → cyan, med en åbning nederst til højre. Samme form som forløbsringen.
+- **Ordmærket** er "grvty" i Sora 500, −0,03 em, altid små bogstaver. Det findes kun som vektor (`src/components/brand-paths.ts`).
+- **Former:** vandret logo (`<Logo />`, standard), mærket alene (`<Mark />`: favicon, app-ikon, tomme tilstande, fejringer).
+- **Størrelser:** 32 (login, e-mail), 21 (sidemenu, forside), 18 (mobil), 14 (minimum). Favicon og ikoner har kraftigere streg.
+- **Baggrunde:** mørk som standard; lys version (ordmærke `#07080C`) til print og PDF. Banen skifter aldrig farve.
+- **Kilde:** alle logofiler genereres med `scripts/brand/generate.py` og `scripts/brand/png.js`. Tegn eller sæt aldrig logoet i hånden.
 
 ## Do's and Don'ts
 

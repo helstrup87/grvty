@@ -18,7 +18,7 @@ export function emailLayout(title: string, bodyHtml: string, cta?: { label: stri
     : "";
   return `<!doctype html><html><body style="margin:0;background:#020207;font-family:Inter,Arial,sans-serif;color:#DADDF0">
   <div style="max-width:560px;margin:0 auto;padding:32px 24px">
-    <div style="font-family:'Plus Jakarta Sans',Inter,Arial,sans-serif;font-size:26px;font-weight:700;color:#fff;letter-spacing:-0.02em">grvty</div>
+    <img src="${env.appUrl}/brand/grvty-logo-email.png" width="136" height="32" alt="grvty" style="display:block;border:0;height:32px;width:136px">
     <div style="background:#120C2B;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:28px;margin-top:20px">
       <h1 style="color:#fff;font-size:20px;margin:0 0 12px">${title}</h1>
       <div style="font-size:15px;line-height:1.6">${bodyHtml}</div>

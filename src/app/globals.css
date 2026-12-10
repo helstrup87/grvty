@@ -228,10 +228,122 @@
   .celebrate {
     animation: rise-in 0.6s cubic-bezier(0.2, 0.7, 0.1, 1) both;
   }
+  /* Forsiden: levende portefølje-uge og afsløring ved scroll (designmodellen › Forside) */
+  .orbit-draw path {
+    stroke-dasharray: 100;
+    animation: orbit-draw 2.4s cubic-bezier(0.6, 0, 0.2, 1) both;
+  }
+  @keyframes orbit-draw {
+    from {
+      stroke-dashoffset: 100;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .reveal > * {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 0.7s cubic-bezier(0.2, 0.7, 0.1, 1),
+      transform 0.7s cubic-bezier(0.2, 0.7, 0.1, 1);
+  }
+  .reveal[data-shown] > * {
+    opacity: 1;
+    transform: none;
+  }
+  .reveal[data-shown] > :nth-child(2) {
+    transition-delay: 0.08s;
+  }
+  .reveal[data-shown] > :nth-child(3) {
+    transition-delay: 0.16s;
+  }
+  .reveal[data-shown] > :nth-child(4) {
+    transition-delay: 0.24s;
+  }
+  .steps-fill {
+    width: 0;
+    transition: width 2.2s 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .reveal[data-shown] .steps-fill {
+    width: 57%;
+  }
+  .live-dot {
+    animation: live-dot 2s ease-in-out infinite;
+  }
+  @keyframes live-dot {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(91 227 176 / 0.5);
+    }
+    50% {
+      box-shadow: 0 0 0 5px rgb(91 227 176 / 0);
+    }
+  }
+  .live-fade {
+    animation: rise-in 0.5s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  }
+  .live-toast {
+    animation: rise-in 0.55s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  }
+  .live-row {
+    animation: rise-in 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  }
+  .live-pop {
+    animation: live-pop 1.1s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  }
+  @keyframes live-pop {
+    0% {
+      transform: scale(0.92);
+      opacity: 0;
+    }
+    30% {
+      transform: scale(1.04);
+      opacity: 1;
+      box-shadow: 0 0 0 3px rgb(79 227 255 / 0.35), 0 0 24px rgb(79 227 255 / 0.35);
+    }
+    100% {
+      transform: none;
+      box-shadow: 0 0 0 0 rgb(79 227 255 / 0);
+    }
+  }
+  .live-open {
+    animation: live-open 2.4s ease-in-out infinite;
+  }
+  @keyframes live-open {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(79 227 255 / 0);
+    }
+    50% {
+      box-shadow: 0 0 0 5px rgb(79 227 255 / 0.16);
+    }
+  }
+  .live-check {
+    animation: live-check 0.45s cubic-bezier(0.2, 0.7, 0.1, 1.4) both;
+  }
+  @keyframes live-check {
+    from {
+      transform: scale(0.3);
+      opacity: 0;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .brand-orbit,
-    .celebrate {
+    .celebrate,
+    .orbit-draw path,
+    .live-dot,
+    .live-open {
       animation: none;
+    }
+    .reveal > *,
+    .steps-fill {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+    .steps-fill {
+      width: 57%;
     }
   }
 }

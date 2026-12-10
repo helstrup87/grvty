@@ -8,7 +8,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 
 export const metadata: Metadata = {
   title: { default: "Grvty", template: "%s · Grvty" },
-  description: "The right consultant. Right when you need it. Work freely. Create together. Share the value.",
+  description: "Én karriere. Mange kredsløb. Grvty er platformen for porteføljekarrierer: konsulentopgaver, fractional-roller og ejerandele ét sted.",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

@@ -24,7 +24,7 @@ export function emailLayout(title: string, bodyHtml: string, cta?: { label: stri
       <div style="font-size:15px;line-height:1.6">${bodyHtml}</div>
       ${button}
     </div>
-    <p style="font-size:12px;color:rgba(218,221,240,.5);margin-top:20px">Grvty · Work freely. Create together. Share the value.</p>
+    <p style="font-size:12px;color:rgba(218,221,240,.5);margin-top:20px">Grvty · Arbejd frit. Del værdien.</p>
   </div></body></html>`;
 }
 

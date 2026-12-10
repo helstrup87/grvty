@@ -200,27 +200,17 @@
       radial-gradient(900px 500px at 70% 10%, rgb(110 59 255 / 0.18), transparent 60%),
       var(--color-space);
   }
-  .space-ring {
-    position: absolute;
-    z-index: -1;
-    border-radius: 50%;
-    border: 64px solid transparent;
-    background: conic-gradient(from 210deg, #6e3bff, #4fe3ff 30%, #ff6fd8 60%, #6e3bff) border-box;
-    -webkit-mask:
-      linear-gradient(#000 0 0) padding-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    filter: blur(6px);
-    opacity: 0.55;
-    animation: ring-drift 24s ease-in-out infinite alternate;
+  /* Brand moments: the logo's open orbit at large scale (BrandOrbit) */
+  .brand-orbit {
+    animation: orbit-drift 26s ease-in-out infinite alternate;
+    transform-origin: 50% 50%;
   }
-  @keyframes ring-drift {
+  @keyframes orbit-drift {
     from {
-      transform: rotate(-16deg) scale(1);
+      transform: rotate(-3deg) translateY(0);
     }
     to {
-      transform: rotate(-8deg) scale(1.03);
+      transform: rotate(3deg) translateY(-14px);
     }
   }
   @keyframes rise-in {
@@ -239,7 +229,7 @@
     animation: rise-in 0.6s cubic-bezier(0.2, 0.7, 0.1, 1) both;
   }
   @media (prefers-reduced-motion: reduce) {
-    .space-ring,
+    .brand-orbit,
     .celebrate {
       animation: none;
     }

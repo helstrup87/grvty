@@ -155,7 +155,7 @@ Denne fil er regelsættet. Det visuelle opslagsværk er **Grvty designmodel** i 
 
 Grvty arver sin verden fra investorpræsentationen: dybt rum (`space`), violet og cyan som energi, den åbne bane som symbol og hvide, tætte Inter-overskrifter, hvor nøgleordet står i lilla ("Din tid. **Dine vilkår.**").
 
-Platformen er et **arbejdsredskab** (Operate). Verden bidrager med præcis fire ting: **typografi, farver, tæthed og signaturtrækkene** (forløbsringen, de taktile dage og score-ringen). Layout, navigation og kontroller er velkendte web-mønstre. Det fulde rum (stjernefelt, stor ring, animation) bruges kun i **brand-øjeblikke**: forside, login, tomme tilstande, første match, godkendt SoW og første udbetaling.
+Platformen er et **arbejdsredskab** (Operate). Verden bidrager med præcis fire ting: **typografi, farver, tæthed og signaturtrækkene** (forløbsringen, de taktile dage og score-ringen). Layout, navigation og kontroller er velkendte web-mønstre. Det fulde rum (stjernefelt, logoets bane i stor skala, animation) bruges kun i **brand-øjeblikke**: forside, login, tomme tilstande, første match, godkendt SoW og første udbetaling.
 
 Scene: senior-konsulenter og kundegodkendere, der arbejder i korte, fokuserede ryk på en bærbar, ofte om morgenen eller mellem møder. Mørkt tema, fordi brandet er mørkt og øjeblikkene er korte. Kontrasten holdes høj nok til dagslys.
 

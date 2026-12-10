@@ -4,6 +4,7 @@ import { getLocale } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { Logo } from "@/components/ui";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { BrandOrbit } from "@/components/brand-orbit";
 
 const copy = {
   da: {
@@ -41,7 +42,7 @@ export default async function Home() {
   const c = copy[locale];
   return (
     <main className="space-stage flex min-h-screen flex-col">
-      <span className="space-ring right-[-260px] top-[-120px] h-[820px] w-[820px] max-sm:right-[-420px]" aria-hidden />
+      <BrandOrbit className="right-[-300px] top-[90px] w-[1120px] max-sm:right-[-300px] max-sm:top-[60px] max-sm:w-[620px] max-sm:opacity-60" />
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-8">
         <header className="flex items-center justify-between">
           <Logo />

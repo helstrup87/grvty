@@ -3,6 +3,7 @@ import { emailSignIn, oauthSignIn } from "./actions";
 import { env } from "@/lib/env";
 import { Logo, Notice } from "@/components/ui";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { BrandOrbit } from "@/components/brand-orbit";
 import { SubmitButton } from "@/components/submit-button";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ callbackUrl?: string; error?: string }> }) {
@@ -10,7 +11,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const t = await getTranslations("auth");
   return (
     <main className="space-stage flex min-h-screen flex-col justify-center px-6">
-      <span className="space-ring left-[calc(50%-380px)] top-[calc(50%-380px)] h-[760px] w-[760px]" aria-hidden />
+      <BrandOrbit className="left-[calc(50%-550px)] top-[calc(50%-392px)] w-[1100px] max-sm:left-[calc(50%-250px)] max-sm:top-[calc(50%-178px)] max-sm:w-[500px]" />
       <div className="mx-auto w-full max-w-md">
       <div className="mb-8 flex items-center justify-between">
         <Logo />

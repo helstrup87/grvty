@@ -33,7 +33,7 @@ export const en: Messages = {
     provenance: { VERIFIED: "Verified", AI: "AI-generated", SELF: "Self-reported" },
     error: "Something went wrong. Please try again.",
     forbidden: "You do not have access to this.",
-    tagline: "Work freely. Share the value.",
+    tagline: "Work that orbits you.",
   },
   nav: {
     dashboard: "Overview",

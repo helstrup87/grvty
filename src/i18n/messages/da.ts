@@ -31,7 +31,7 @@ export const da = {
     provenance: { VERIFIED: "Verificeret", AI: "AI-genereret", SELF: "Selvrapporteret" },
     error: "Noget gik galt. Prøv igen.",
     forbidden: "Du har ikke adgang til dette.",
-    tagline: "Arbejd frit. Del værdien.",
+    tagline: "Arbejdet kredser om dig.",
   },
   nav: {
     dashboard: "Overblik",

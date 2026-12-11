@@ -220,6 +220,15 @@ Afrundede, bløde former som ringen. Knapper, piller og segmenter er helt runde 
 - **Baggrunde:** mørk som standard; lys version (ordmærke `#07080C`) til print og PDF. Banen skifter aldrig farve.
 - **Kilde:** alle logofiler genereres med `scripts/brand/generate.py` og `scripts/brand/png.js`. Tegn eller sæt aldrig logoet i hånden.
 
+## Tagline
+
+Grvty taler til personen med en porteføljekarriere, ikke til konceptet. Dansk er primær; engelsk er en oversættelse.
+
+- **Signatur:** **Arbejdet kredser om dig.** (*Work that orbits you.*) Står ved logoet: footer, e-mails, deling på sociale medier og præsentationer.
+- **Hero:** **Én karriere. Mange kredsløb.** (*One career. Many orbits.*) Kun som forsidens overskrift.
+- **Afslutning:** **Du er tyngdepunktet.** (*You are the centre of gravity.*) Sidste linje før opfordringen.
+- Billedsproget er tyngdekraft, baner og kredsløb. Brug ordet *porteføljekarriere*, ikke "konsulenttimer".
+
 ## Do's and Don'ts
 
 **Gør**

@@ -75,7 +75,7 @@ const copy = {
     chooseStep: "Vælg et trin",
     close: ["Du er", "tyngdepunktet."],
     closeText: "Grvty er et kurateret fællesskab i pilotfasen. Ansøg, og fortæl os om dine spor.",
-    tagline: "Arbejd frit. Del værdien.",
+    tagline: "Arbejdet kredser om dig.",
     legal: [
       ["/legal/TERMS", "Vilkår"],
       ["/legal/PRIVACY", "Privatliv"],
@@ -145,7 +145,7 @@ const copy = {
     chooseStep: "Choose a step",
     close: ["You are the", "centre of gravity."],
     closeText: "Grvty is a curated community in its pilot phase. Apply, and tell us about your tracks.",
-    tagline: "Work freely. Share the value.",
+    tagline: "Work that orbits you.",
     legal: [
       ["/legal/TERMS", "Terms"],
       ["/legal/PRIVACY", "Privacy"],

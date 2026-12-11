@@ -1,6 +1,6 @@
 # grvty
 
-**Work freely. Create together. Share the value.**
+**Arbejdet kredser om dig.** (Work that orbits you.)
 
 Grvty er en AI-understøttet børs, der forbinder uafhængige specialister, virksomheder, startups og de medlemmer, der bringer muligheder ind. Dette repository indeholder **pilotversionen (v1)**, der skal bevise "Phase 01 – Prove the exchange" med rigtige opgaver og transaktioner.
 

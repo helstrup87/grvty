@@ -1,9 +1,32 @@
 import Link from "next/link";
 import { getTranslations, getLocale } from "next-intl/server";
+import { ChevronRight, Download } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { dec, formatMoney } from "@/lib/money";
-import { Badge, Card, Celebrate, Empty, PageHeader, Stat } from "@/components/ui";
+import { Card, Celebrate, Empty, PageHeader, Stat, cn } from "@/components/ui";
+import { basisTone } from "@/components/basis-card";
+
+const toneText = { neutral: "text-ink-3", amber: "text-warning", violet: "text-lilac", cyan: "text-ice", green: "text-success", pink: "text-danger" } as const;
+
+/** Én række i en pengeliste: titel og meta til venstre, beløb og status til højre, hele rækken er et link. */
+function MoneyRow({ href, title, meta, amount, status, tone }: { href: string; title: string; meta: string; amount: string; status: string; tone: keyof typeof toneText }) {
+  return (
+    <li className="border-t border-line first:border-t-0">
+      <Link href={href} className="flex min-h-[64px] items-center gap-3 px-4 py-3 hover:bg-surface-2/60 sm:px-[22px]">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold text-ink">{title}</span>
+          <span className="block truncate text-[12.5px] text-ink-4">{meta}</span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="num block font-bold text-ink">{amount}</span>
+          <span className={cn("block text-[12px] font-semibold", toneText[tone])}>{status}</span>
+        </span>
+        <ChevronRight size={16} className="shrink-0 text-ink-4" aria-hidden />
+      </Link>
+    </li>
+  );
+}
 
 export default async function BillingOverview() {
   const user = await requireUser();
@@ -23,82 +46,80 @@ export default async function BillingOverview() {
   ]);
   const sum = (kind?: string, status?: string) =>
     payouts.filter((p) => (!kind || p.kind === kind) && (!status || p.status === status)).reduce((s, p) => s.add(p.amount), dec(0));
+  const kr = (v: unknown, cur = "DKK") => formatMoney(v as string, cur, locale).replace(/,00(?=\D*$)/, "");
+  const date = (d: Date) =>
+    d.toLocaleDateString(locale, { day: "numeric", month: "short", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
+  const recent = payouts.find((p) => p.status === "PAID" && p.paidAt && Date.now() - p.paidAt.getTime() < 14 * 86400000);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-5">
       <PageHeader
         title={t("title")}
         subtitle={t("subtitle")}
-        actions={financeOrgIds.length ? <a href="/api/billing/export.csv" className="btn-secondary">{t("exportCsv")}</a> : null}
+        actions={
+          financeOrgIds.length ? (
+            <a href="/api/billing/export.csv" className="btn-secondary">
+              <Download size={15} /> {t("exportCsv")}
+            </a>
+          ) : null
+        }
       />
-      {(() => {
-        const recent = payouts.find((p) => p.status === "PAID" && p.paidAt && Date.now() - p.paidAt.getTime() < 14 * 86400000);
-        return recent ? (
-          <Celebrate title={t("payoutCelebrate", { amount: formatMoney(recent.amount, "DKK", locale) })}>{recent.invoiceBasis.assignment.title}</Celebrate>
-        ) : null;
-      })()}
+      {recent && <Celebrate title={t("payoutCelebrate", { amount: formatMoney(recent.amount, "DKK", locale) })}>{recent.invoiceBasis.assignment.title}</Celebrate>}
+
       {user.accountType === "CONSULTANT" && (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Stat label={t("deliveryIncome")} value={formatMoney(sum("CONSULTANT"), "DKK", locale)} />
-            <Stat label={t("referralIncome")} value={formatMoney(sum("REFERRAL"), "DKK", locale)} hint={t("referralIncomeHint")} />
-            <Stat label={t("pendingPayout")} value={formatMoney(sum(undefined, "PENDING"), "DKK", locale)} />
-          </div>
+          <Card>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
+              <div className="col-span-2 sm:order-3 sm:col-span-1">
+                <Stat label={t("pendingPayout")} value={kr(sum(undefined, "PENDING"))} tone="ice" />
+              </div>
+              <Stat label={t("deliveryIncome")} value={kr(sum("CONSULTANT"))} />
+              <Stat label={t("referralIncome")} value={kr(sum("REFERRAL"))} hint={t("referralIncomeHint")} />
+            </div>
+          </Card>
           <Card title={t("myPayouts")}>
             {payouts.length === 0 ? (
-              <Empty>{t("noPayouts")}</Empty>
+              <Empty compact title={t("noPayouts")}>{t("payoutNote")}</Empty>
             ) : (
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>{t("basis")}</th>
-                    <th>{t("assignment")}</th>
-                    <th>{t("kind")}</th>
-                    <th className="text-right">{t("amount")}</th>
-                    <th>{t("statusLabel")}</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <>
+                <ul className="-mx-4 -my-1 sm:-mx-[22px]">
                   {payouts.map((p) => (
-                    <tr key={p.id}>
-                      <td>{p.invoiceBasis.reference}</td>
-                      <td><Link href={`/assignments/${p.invoiceBasis.assignmentId}/billing`} className="hover:underline">{p.invoiceBasis.assignment.title}</Link></td>
-                      <td>{t(`payoutKind.${p.kind}`)}</td>
-                      <td className="text-right">{formatMoney(p.amount, p.currency, locale)}</td>
-                      <td><Badge tone={p.status === "PAID" ? "green" : "amber"}>{t(`payoutStatus.${p.status}`)}</Badge></td>
-                    </tr>
+                    <MoneyRow
+                      key={p.id}
+                      href={`/assignments/${p.invoiceBasis.assignmentId}/billing`}
+                      title={p.invoiceBasis.assignment.title}
+                      meta={`${p.invoiceBasis.reference} · ${t(`payoutKind.${p.kind}`)} · ${date(p.paidAt ?? p.createdAt)}`}
+                      amount={kr(p.amount, p.currency)}
+                      status={t(`payoutStatus.${p.status}`)}
+                      tone={p.status === "PAID" ? "green" : "amber"}
+                    />
                   ))}
-                </tbody>
-              </table>
+                </ul>
+                <p className="mt-3 text-xs text-ink-4">{t("payoutNote")}</p>
+              </>
             )}
-            <p className="mt-3 text-xs text-ink-4">{t("payoutNote")}</p>
           </Card>
         </>
       )}
+
       {financeOrgIds.length > 0 && (
         <Card title={t("orgBases")}>
           {orgBases.length === 0 ? (
-            <Empty>{t("empty")}</Empty>
+            <Empty compact>{t("empty")}</Empty>
           ) : (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{t("basis")}</th>
-                  <th>{t("assignment")}</th>
-                  <th className="text-right">{t("clientTotal")}</th>
-                  <th>{t("statusLabel")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orgBases.map((b) => (
-                  <tr key={b.id}>
-                    <td>{b.reference}</td>
-                    <td><Link href={`/assignments/${b.assignmentId}/billing`} className="hover:underline">{b.assignment.title}</Link></td>
-                    <td className="text-right">{formatMoney(b.clientTotal, b.currency, locale)}</td>
-                    <td><Badge>{t(`status.${b.status}`)}</Badge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="-mx-4 -my-1 sm:-mx-[22px]">
+              {orgBases.map((b) => (
+                <MoneyRow
+                  key={b.id}
+                  href={`/assignments/${b.assignmentId}/billing`}
+                  title={b.assignment.title}
+                  meta={`${b.reference} · ${date(b.createdAt)}`}
+                  amount={kr(b.clientTotal, b.currency)}
+                  status={t(`statusShort.${b.status}`)}
+                  tone={basisTone[b.status]}
+                />
+              ))}
+            </ul>
           )}
         </Card>
       )}

@@ -22,19 +22,19 @@ export default async function AssignmentBillingPage({ params, searchParams }: { 
   const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const unbilled = await db.timeEntry.count({ where: { assignmentId: id, status: "APPROVED", invoiceBasisId: null } });
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-5">
       {sp.created && <Notice tone="cyan">{t("created")}</Notice>}
       {sp.error && <Notice tone="pink">{t(`errors.${sp.error === "empty" ? "empty" : "forbidden"}`)}</Notice>}
       <Notice tone="amber">{t("pilotNote")}</Notice>
       {canGenerate && (
         <Card title={t("generate")}>
-          <form action={generateBasis} className="flex flex-wrap items-end gap-3">
+          <form action={generateBasis} className="grid gap-2 sm:flex sm:flex-wrap sm:items-end sm:gap-3">
             <input type="hidden" name="assignmentId" value={id} />
             <div>
               <span className="label">{t("month")}</span>
-              <input type="month" name="month" defaultValue={defaultMonth} className="input" />
+              <input type="month" name="month" defaultValue={defaultMonth} className="input h-11 sm:h-[38px]" />
             </div>
-            <SubmitButton>{t("generateButton")}</SubmitButton>
+            <SubmitButton className="btn-primary h-11 w-full sm:h-9 sm:w-auto">{t("generateButton")}</SubmitButton>
           </form>
           <p className="mt-2 text-xs text-ink-4">{t("generateHint", { count: unbilled })}</p>
         </Card>

@@ -1,5 +1,6 @@
 import { getTranslations, getLocale } from "next-intl/server";
 import type { Prisma } from "@prisma/client";
+import { FileDown } from "lucide-react";
 import { formatMoney, formatNumber, formatPct } from "@/lib/money";
 import { Badge } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -9,7 +10,7 @@ export type BasisFull = Prisma.InvoiceBasisGetPayload<{
   include: { lines: { include: { teamMember: { include: { user: true } } } }; payouts: { include: { recipient: true } }; invoice: true; milestone: true };
 }>;
 
-const tones = { DRAFT: "neutral", PENDING_CLIENT_APPROVAL: "amber", APPROVED: "violet", INVOICED: "cyan", PAID: "green", SETTLED: "green", CANCELLED: "pink" } as const;
+export const basisTone = { DRAFT: "neutral", PENDING_CLIENT_APPROVAL: "amber", APPROVED: "violet", INVOICED: "cyan", PAID: "green", SETTLED: "green", CANCELLED: "pink" } as const;
 
 export async function BasisCard({ b, canApprove, showInternal }: { b: BasisFull; canApprove: boolean; showInternal: boolean }) {
   const t = await getTranslations("billing");
@@ -19,19 +20,38 @@ export async function BasisCard({ b, canApprove, showInternal }: { b: BasisFull;
   const m = (v: Prisma.Decimal) => formatMoney(v, b.currency, locale);
   return (
     <div className="rounded-xl border border-line p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-semibold text-ink">
-          {b.reference} ·{" "}
-          {b.milestone
-            ? `${t("milestone")}: ${b.milestone.title}`
-            : `${b.periodStart?.toLocaleDateString(locale)} – ${b.periodEnd?.toLocaleDateString(locale)}`}
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold text-ink">{b.reference}</div>
+          <div className="text-[12.5px] text-ink-3">
+            {b.milestone
+              ? `${t("milestone")}: ${b.milestone.title}`
+              : `${b.periodStart?.toLocaleDateString(locale)} – ${b.periodEnd?.toLocaleDateString(locale)}`}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge tone={tones[b.status]}>{t(`status.${b.status}`)}</Badge>
-          <a href={`/api/billing/${b.id}/pdf`} target="_blank" className="text-xs text-lilac underline">PDF</a>
-        </div>
+        <Badge tone={basisTone[b.status]}>{t(`statusShort.${b.status}`)}</Badge>
       </div>
-      <table className="table mt-3">
+      {/* Linjer: rækker på mobil, tabel fra sm */}
+      <ul className="mt-3 border-y border-line sm:hidden">
+        {b.lines.map((l) => (
+          <li key={l.id} className="flex items-start gap-3 border-t border-line py-2.5 first:border-t-0">
+            <div className="min-w-0 flex-1">
+              <div className="text-sm text-ink-2">{l.description}</div>
+              <div className="num text-[12.5px] text-ink-4">
+                {l.unit === "FIXED" ? t("milestone") : `${formatNumber(l.quantity, locale)} ${l.unit === "DAY" ? tt("days") : tt("hours")} × ${m(l.rate)}`}
+              </div>
+              {showInternal && (
+                <div className="num text-[12px] text-ink-4">
+                  {l.referralAmount.gt(0) && `${t("referral")} −${m(l.referralAmount)} · `}
+                  {t("net")} {m(l.netToConsultant)}
+                </div>
+              )}
+            </div>
+            <span className="num shrink-0 font-semibold text-ink">{m(l.amount)}</span>
+          </li>
+        ))}
+      </ul>
+      <table className="table mt-3 max-sm:hidden">
         <thead>
           <tr>
             <th>{t("line")}</th>
@@ -55,7 +75,7 @@ export async function BasisCard({ b, canApprove, showInternal }: { b: BasisFull;
           ))}
         </tbody>
       </table>
-      <dl className="mt-3 grid gap-1 text-sm sm:ml-auto sm:max-w-sm">
+      <dl className="num mt-3 grid gap-1 text-sm sm:ml-auto sm:max-w-sm">
         <div className="flex justify-between"><dt className="text-ink-3">{t("consultantAmount")}</dt><dd>{m(b.consultantAmount)}</dd></div>
         <div className="flex justify-between"><dt className="text-ink-3">{t("fee", { rate: formatPct(b.feeRate, locale) })}</dt><dd>{m(b.feeAmount)}</dd></div>
         <div className="flex justify-between border-t border-line pt-1 font-semibold text-ink"><dt>{t("clientTotal")}</dt><dd>{m(b.clientTotal)}</dd></div>
@@ -66,26 +86,44 @@ export async function BasisCard({ b, canApprove, showInternal }: { b: BasisFull;
       {b.equityNote && <p className="mt-2 text-xs text-pink">{b.equityNote} · {t("equityNotCash")}</p>}
       {showInternal && b.payouts.length > 0 && (
         <div className="mt-3 text-xs text-ink-3">
-          {t("payouts")}: {b.payouts.map((p) => `${p.recipient.name ?? p.recipient.email} (${t(`payoutKind.${p.kind}`)}) ${m(p.amount)} – ${t(`payoutStatus.${p.status}`)}`).join(" · ")}
+          <div className="mb-1 text-ink-4">{t("payouts")}</div>
+          <ul className="grid gap-1">
+            {b.payouts.map((p) => (
+              <li key={p.id} className="flex flex-wrap justify-between gap-x-3">
+                <span>{p.recipient.name ?? p.recipient.email} · {t(`payoutKind.${p.kind}`)}</span>
+                <span className="num">{m(p.amount)} · {t(`payoutStatus.${p.status}`)}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {b.invoice && <div className="mt-1 text-xs text-ink-4">{t("invoiceRef")}: {b.invoice.externalRef ?? "–"}</div>}
       {canApprove && b.status === "PENDING_CLIENT_APPROVAL" && (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap sm:items-start">
           <form action={decideBasis}>
             <input type="hidden" name="basisId" value={b.id} />
             <input type="hidden" name="decision" value="APPROVE" />
-            <SubmitButton confirm={t("confirmApprove")}>{t("approveBasis")}</SubmitButton>
+            <SubmitButton className="btn-primary h-11 w-full sm:h-9 sm:w-auto" confirm={t("confirmApprove")}>{t("approveBasis")}</SubmitButton>
           </form>
-          <form action={decideBasis} className="flex gap-2">
-            <input type="hidden" name="basisId" value={b.id} />
-            <input type="hidden" name="decision" value="REJECT" />
-            <input name="reason" placeholder={t("reason")} className="input max-w-xs py-2" />
-            <SubmitButton className="btn-ghost">{tc("reject")}</SubmitButton>
-          </form>
+          <details className="group sm:flex-1">
+            <summary className="btn-ghost h-11 w-full cursor-pointer list-none justify-center sm:h-9 sm:w-auto group-open:hidden [&::-webkit-details-marker]:hidden">
+              {tc("reject")}
+            </summary>
+            <form action={decideBasis} className="grid gap-2 sm:flex sm:items-center">
+              <input type="hidden" name="basisId" value={b.id} />
+              <input type="hidden" name="decision" value="REJECT" />
+              <input name="reason" required placeholder={t("reasonHint")} aria-label={t("reason")} className="input h-11 sm:h-[38px] sm:max-w-xs" />
+              <SubmitButton className="btn-danger h-11 w-full sm:h-9 sm:w-auto">{t("rejectBasis")}</SubmitButton>
+            </form>
+          </details>
         </div>
       )}
-      <p className="mt-2 text-[11px] text-ink-4">{t("vatNote")}</p>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <p className="text-[11px] text-ink-4">{t("vatNote")}</p>
+        <a href={`/api/billing/${b.id}/pdf`} target="_blank" className="btn-secondary h-9 shrink-0 px-3 text-xs">
+          <FileDown size={14} /> PDF
+        </a>
+      </div>
     </div>
   );
 }

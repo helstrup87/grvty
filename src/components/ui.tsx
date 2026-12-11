@@ -118,7 +118,7 @@ export function Empty({ children, action, title, compact }: { children: ReactNod
         <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 text-sm sm:hidden">
           <Mark className="h-3.5" />
           <p className="min-w-0 text-ink-3">
-            {title && <span className="font-semibold text-ink">{title}. </span>}
+            {title && <span className="font-semibold text-ink">{title}{typeof title === "string" && /[.!?]$/.test(title) ? " " : ". "}</span>}
             {children}
           </p>
           {action && <div className="col-start-2">{action}</div>}

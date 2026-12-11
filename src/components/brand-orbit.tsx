@@ -19,6 +19,9 @@ const T0 = 50;
 const SPAN = 300;
 const COUNT = 40;
 
+/** Fireoddet stjerne med spidse, buede stråler (enhedsstørrelse: strålelængde 1). */
+const SPARKLE = "M0 -1Q0.035 -0.035 1 0Q0.035 0.035 0 1Q-0.035 0.035 -1 0Q-0.035 -0.035 0 -1Z";
+
 /** Deterministisk "tilfældighed", så server og klient tegner de samme stjerner. */
 function rand(i: number, salt: number) {
   const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
@@ -33,12 +36,15 @@ const STARS = Array.from({ length: COUNT }, (_, i) => {
   const ey = (RY + off * 0.6) * Math.sin(t);
   const x = CX + ex * Math.cos(PHI) - ey * Math.sin(PHI);
   const y = CY + ex * Math.sin(PHI) + ey * Math.cos(PHI);
-  const big = rand(i, 3) > 0.88;
+  const k = rand(i, 3);
+  // Tre slags: få klare stjerner med fire stråler, nogle mindre med korte stråler, resten små lyspunkter.
+  const kind: "bright" | "spark" | "dot" = k > 0.88 ? "bright" : k > 0.62 ? "spark" : "dot";
+  const big = kind === "bright";
   return {
+    kind,
     x: +x.toFixed(2),
     y: +y.toFixed(2),
-    r: +(big ? 0.09 + rand(i, 4) * 0.03 : 0.035 + rand(i, 4) * 0.04).toFixed(3),
-    big,
+    r: +(big ? 0.06 + rand(i, 4) * 0.02 : 0.03 + rand(i, 4) * 0.025).toFixed(3),
     delay: +(0.3 + (i / COUNT) * 2.1).toFixed(2),
     twinkle: +(2.4 + rand(i, 5) * 3.2).toFixed(2),
     phase: +(rand(i, 6) * 4).toFixed(2),
@@ -63,13 +69,11 @@ export function BrandOrbit({ className, stars = false }: { className?: string; s
         <filter id="brand-orbit-glow" x="-10%" y="-20%" width="120%" height="140%">
           <feGaussianBlur stdDeviation="0.35" />
         </filter>
-        <filter id="brand-orbit-star" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="0.12" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
+        <radialGradient id="brand-orbit-halo">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.8" />
+          <stop offset="0.3" stopColor="#c9d8ff" stopOpacity="0.28" />
+          <stop offset="1" stopColor="#8fa8ff" stopOpacity="0" />
+        </radialGradient>
       </defs>
       <path
         className="orbit-glow"
@@ -82,15 +86,12 @@ export function BrandOrbit({ className, stars = false }: { className?: string; s
         opacity={stars ? 0.45 : 0.55}
       />
       {stars ? (
-        <g filter="url(#brand-orbit-star)">
+        <g>
           {STARS.map((s, i) => (
-            <circle
+            <g
               key={i}
               className="orbit-star"
-              cx={s.x}
-              cy={s.y}
-              r={s.r}
-              fill={s.big ? "#fff" : i % 2 ? "#e4f9ff" : "#e6deff"}
+              transform={`translate(${s.x} ${s.y})`}
               style={
                 {
                   "--d": `${s.delay}s`,
@@ -98,7 +99,16 @@ export function BrandOrbit({ className, stars = false }: { className?: string; s
                   "--ph": `${s.phase}s`,
                 } as React.CSSProperties
               }
-            />
+            >
+              <circle r={s.r * (s.kind === "dot" ? 4 : 6)} fill="url(#brand-orbit-halo)" />
+              {s.kind !== "dot" && (
+                <path d={SPARKLE} fill="#fff" transform={`scale(${(s.r * (s.kind === "bright" ? 6.5 : 4)).toFixed(3)})`} />
+              )}
+              {s.kind === "bright" && (
+                <path d={SPARKLE} fill="#fff" opacity={0.6} transform={`rotate(45) scale(${(s.r * 3).toFixed(3)})`} />
+              )}
+              <circle r={s.r} fill={s.kind === "dot" ? (i % 2 ? "#e4f9ff" : "#e6deff") : "#fff"} />
+            </g>
           ))}
         </g>
       ) : (

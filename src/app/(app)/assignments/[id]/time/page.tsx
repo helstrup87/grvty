@@ -4,13 +4,19 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { canApproveForClient, loadAssignment } from "@/lib/assignments";
 import { formatMoney, formatNumber, dec } from "@/lib/money";
-import { Badge, Card, Empty, Notice } from "@/components/ui";
+import { Badge, Card, Empty, Notice, cn } from "@/components/ui";
+import { weekLabel } from "@/lib/next-steps";
 import { SubmitButton } from "@/components/submit-button";
 import { TimeLogForm } from "@/components/time-log-form";
 import { acceptMilestone, decideWeek, deleteTime, markMilestoneDelivered, submitWeek } from "../../../time/actions";
 
 const tones = { DRAFT: "neutral", SUBMITTED: "amber", APPROVED: "green", REJECTED: "pink" } as const;
 const mTones = { PLANNED: "neutral", DELIVERED: "amber", ACCEPTED: "green", BILLED: "cyan" } as const;
+const statusBar = { DRAFT: "bg-line-2", SUBMITTED: "bg-warning", APPROVED: "bg-success", REJECTED: "bg-danger" } as const;
+type Status = keyof typeof tones;
+/** Ugens samlede status: det, der kræver handling, vinder. */
+const weekStatusOf = (list: Status[]): Status =>
+  (["REJECTED", "DRAFT", "SUBMITTED"] as const).find((s) => list.includes(s)) ?? "APPROVED";
 
 export default async function AssignmentTimePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
@@ -37,6 +43,8 @@ export default async function AssignmentTimePage({ params, searchParams }: { par
     groups.set(k, [...(groups.get(k) ?? []), e]);
   }
   const ret = `/assignments/${id}/time`;
+  const shortDate = (d: Date) =>
+    `${d.toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" }).replace(".", "").slice(0, 3)} ${d.getUTCDate()}.`;
   return (
     <div className="space-y-6">
       {error && <Notice tone="pink">{t(`errors.${["team", "fixed", "quantity"].includes(error) ? error : "forbidden"}`)}</Notice>}
@@ -76,27 +84,64 @@ export default async function AssignmentTimePage({ params, searchParams }: { par
         {groups.size === 0 ? (
           <Empty>{t("empty")}</Empty>
         ) : (
-          <div className="space-y-5">
+          <div className="-mx-4 sm:-mx-[22px]">
             {[...groups.entries()].map(([key, list]) => {
               const [week] = key.split("|");
               const tm = list[0].teamMember;
               const total = list.reduce((s, e) => s.add(e.quantity), dec(0));
               const hasDraft = list.some((e) => e.status === "DRAFT" || e.status === "REJECTED");
               const hasSubmitted = list.some((e) => e.status === "SUBMITTED");
+              const weekStatus = weekStatusOf(list.map((e) => e.status));
+              const mine = tm.userId === user.id;
+              const unit = (n: unknown, short = false) =>
+                tm.rateUnit === "DAY" ? (dec(n as string).eq(1) ? t("day") : t("days")) : short ? t("hoursShort") : t("hours");
               return (
-                <div key={key} className="rounded-xl border border-line p-4">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-sm font-semibold text-ink">
-                      {t("weekOf", { date: new Date(week).toLocaleDateString(locale) })} · {tm.user.name ?? tm.user.email} ·{" "}
-                      {formatNumber(total, locale)} {tm.rateUnit === "DAY" ? t("days") : t("hours")}
+                <section key={key} className="border-t border-line first:border-t-0">
+                  <header className="flex items-start gap-3 px-4 pb-2 pt-4 sm:px-[22px]">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-ink">{weekLabel(new Date(`${week}T00:00:00Z`), locale)}</div>
+                      <div className="truncate text-[12.5px] text-ink-3">
+                        {tm.user.name ?? tm.user.email} · {formatNumber(total, locale)} {unit(total)}
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {tm.userId === user.id && hasDraft && (
+                    <Badge tone={tones[weekStatus]}>{t(`status.${weekStatus}`)}</Badge>
+                  </header>
+                  <ul>
+                    {list.map((e) => (
+                      <li key={e.id} className="flex min-h-[52px] items-center gap-3 px-4 py-2 sm:px-[22px]">
+                        <i className={cn("h-7 w-1.5 shrink-0 rounded-full", statusBar[e.status])} aria-hidden />
+                        <span className="w-14 shrink-0 text-[12.5px] text-ink-3">{shortDate(e.date)}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm text-ink-2">{e.description || "–"}</div>
+                          {e.rejectionReason && <div className="text-[12.5px] text-danger">{e.rejectionReason}</div>}
+                          {e.invoiceBasisId && <div className="text-[12.5px] text-cyan">{t("billed")}</div>}
+                        </div>
+                        {e.status !== weekStatus && <Badge tone={tones[e.status]} className="max-sm:hidden">{t(`status.${e.status}`)}</Badge>}
+                        <span className="num shrink-0 font-bold text-ink">
+                          {formatNumber(e.quantity, locale)} {unit(e.quantity, true)}
+                        </span>
+                        {mine && (e.status === "DRAFT" || e.status === "REJECTED") ? (
+                          <form action={deleteTime}>
+                            <input type="hidden" name="id" value={e.id} />
+                            <input type="hidden" name="returnTo" value={ret} />
+                            <button className="grid h-9 w-9 place-items-center rounded-lg text-ink-4 hover:bg-surface-2 hover:text-danger" aria-label={t("delete")}>
+                              ✕
+                            </button>
+                          </form>
+                        ) : (
+                          mine && <span className="w-9 shrink-0" />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {((mine && hasDraft) || (approver && hasSubmitted)) && (
+                    <div className="grid gap-2 px-4 pb-4 pt-2 sm:flex sm:flex-wrap sm:items-start sm:px-[22px]">
+                      {mine && hasDraft && (
                         <form action={submitWeek}>
                           <input type="hidden" name="assignmentId" value={id} />
                           <input type="hidden" name="weekStart" value={week} />
                           <input type="hidden" name="returnTo" value={ret} />
-                          <SubmitButton className="btn-primary px-3 py-1 text-xs">{t("submitWeek")}</SubmitButton>
+                          <SubmitButton className="btn-primary h-11 w-full sm:h-9 sm:w-auto">{t("submitWeek")}</SubmitButton>
                         </form>
                       )}
                       {approver && hasSubmitted && (
@@ -107,43 +152,27 @@ export default async function AssignmentTimePage({ params, searchParams }: { par
                             <input type="hidden" name="teamMemberId" value={tm.id} />
                             <input type="hidden" name="decision" value="APPROVE" />
                             <input type="hidden" name="returnTo" value={ret} />
-                            <SubmitButton className="btn-primary px-3 py-1 text-xs">{tc("approve")}</SubmitButton>
+                            <SubmitButton className="btn-primary h-11 w-full sm:h-9 sm:w-auto">{t("approveWeek")}</SubmitButton>
                           </form>
-                          <form action={decideWeek} className="flex gap-1">
-                            <input type="hidden" name="assignmentId" value={id} />
-                            <input type="hidden" name="weekStart" value={week} />
-                            <input type="hidden" name="teamMemberId" value={tm.id} />
-                            <input type="hidden" name="decision" value="REJECT" />
-                            <input type="hidden" name="returnTo" value={ret} />
-                            <input name="reason" placeholder={t("reason")} className="input max-w-[160px] py-1 text-xs" />
-                            <SubmitButton className="btn-ghost px-3 py-1 text-xs">{tc("reject")}</SubmitButton>
-                          </form>
+                          <details className="group sm:flex-1">
+                            <summary className="btn-ghost h-11 w-full cursor-pointer list-none justify-center sm:h-9 sm:w-auto group-open:hidden [&::-webkit-details-marker]:hidden">
+                              {tc("reject")}
+                            </summary>
+                            <form action={decideWeek} className="grid gap-2 sm:flex sm:items-center">
+                              <input type="hidden" name="assignmentId" value={id} />
+                              <input type="hidden" name="weekStart" value={week} />
+                              <input type="hidden" name="teamMemberId" value={tm.id} />
+                              <input type="hidden" name="decision" value="REJECT" />
+                              <input type="hidden" name="returnTo" value={ret} />
+                              <input name="reason" required placeholder={t("reasonHint")} aria-label={t("reason")} className="input h-11 sm:h-[38px] sm:max-w-xs" />
+                              <SubmitButton className="btn-danger h-11 w-full sm:h-9 sm:w-auto">{t("rejectWeek")}</SubmitButton>
+                            </form>
+                          </details>
                         </>
                       )}
                     </div>
-                  </div>
-                  <table className="table">
-                    <tbody>
-                      {list.map((e) => (
-                        <tr key={e.id}>
-                          <td className="w-32">{e.date.toLocaleDateString(locale)}</td>
-                          <td className="w-20">{formatNumber(e.quantity, locale)}</td>
-                          <td>{e.description}{e.rejectionReason && <span className="ml-2 text-xs text-pink">({e.rejectionReason})</span>}</td>
-                          <td className="w-28"><Badge tone={tones[e.status]}>{t(`status.${e.status}`)}</Badge>{e.invoiceBasisId && <Badge tone="cyan">{t("billed")}</Badge>}</td>
-                          <td className="w-10">
-                            {tm.userId === user.id && (e.status === "DRAFT" || e.status === "REJECTED") && (
-                              <form action={deleteTime}>
-                                <input type="hidden" name="id" value={e.id} />
-                                <input type="hidden" name="returnTo" value={ret} />
-                                <button className="text-xs text-ink-4 hover:text-pink">✕</button>
-                              </form>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                  )}
+                </section>
               );
             })}
           </div>

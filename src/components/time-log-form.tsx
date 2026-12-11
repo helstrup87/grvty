@@ -11,17 +11,17 @@ export async function TimeLogForm({ assignmentId, unit, returnTo }: { assignment
       <input type="hidden" name="returnTo" value={returnTo} />
       <div>
         <span className="label">{t("date")}</span>
-        <input type="date" name="date" required defaultValue={new Date().toISOString().slice(0, 10)} className="input" />
+        <input type="date" name="date" required defaultValue={new Date().toISOString().slice(0, 10)} className="input h-11 sm:h-[38px]" />
       </div>
       <div>
         <span className="label">{unit === "DAY" ? t("days") : t("hours")}</span>
-        <input name="quantity" required inputMode="decimal" defaultValue={unit === "DAY" ? "1" : "7.5"} className="input" />
+        <input name="quantity" required inputMode="decimal" defaultValue={unit === "DAY" ? "1" : "7,5"} className="input h-11 sm:h-[38px]" />
       </div>
       <div>
         <span className="label">{t("description")}</span>
-        <input name="description" className="input" />
+        <input name="description" className="input h-11 sm:h-[38px]" />
       </div>
-      <SubmitButton className="btn-secondary">{t("log")}</SubmitButton>
+      <SubmitButton className="btn-secondary h-11 sm:h-[38px]">{t("log")}</SubmitButton>
     </form>
   );
 }

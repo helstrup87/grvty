@@ -90,11 +90,12 @@
 @utility grad-bg {
   background: linear-gradient(100deg, #6e3bff, #4fe3ff);
 }
+/* Mobil tæthed: 16 px polstring under 640 px, 22 px derover (DESIGN.md › Layout). */
 @utility card {
-  @apply rounded-[18px] border border-line bg-surface p-[22px];
+  @apply rounded-[18px] border border-line bg-surface p-4 sm:p-[22px];
 }
 @utility card-inset {
-  @apply rounded-2xl border border-line bg-surface-2 p-[18px];
+  @apply rounded-2xl border border-line bg-surface-2 p-3.5 sm:p-[18px];
 }
 @utility input {
   @apply h-[38px] w-full rounded-xl border border-line-2 bg-surface px-3 text-sm text-ink placeholder:text-ink-4 outline-none transition focus:border-transparent focus:ring-2 focus:ring-cyan;
@@ -352,7 +353,27 @@
       opacity: 0;
     }
   }
+  /* Mere-arket på mobil */
+  .sheet-up {
+    animation: sheet-up 0.28s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  }
+  .sheet-scrim {
+    animation: sheet-fade 0.2s ease-out both;
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
+  @keyframes sheet-fade {
+    from {
+      opacity: 0;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .sheet-up,
+    .sheet-scrim,
     .brand-orbit,
     .celebrate,
     .flow-step,

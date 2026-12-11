@@ -41,7 +41,7 @@ export default async function AssignmentLayout({ children, params }: { children:
       <div>
         <div className="mb-7">
           <Crumb label={t("title")} reference={a.reference} />
-          <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.035em] sm:text-[34px]">{a.title}</h1>
+          <h1 className="text-[22px] font-extrabold leading-[28px] tracking-[-0.03em] sm:text-[34px] sm:leading-tight sm:tracking-[-0.035em]">{a.title}</h1>
           {pills}
         </div>
         {children}
@@ -97,7 +97,7 @@ export default async function AssignmentLayout({ children, params }: { children:
       <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <Crumb label={t("title")} reference={a.reference} />
-          <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.035em] sm:text-[34px]">{a.title}</h1>
+          <h1 className="text-[22px] font-extrabold leading-[28px] tracking-[-0.03em] sm:text-[34px] sm:leading-tight sm:tracking-[-0.035em]">{a.title}</h1>
           {pills}
         </div>
         <div className="flex shrink-0 items-center gap-2">

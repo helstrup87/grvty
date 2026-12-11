@@ -22,14 +22,23 @@ export function NavLink({ href, children, badge, icon, match }: { href: string; 
   );
 }
 
-/** Bottom navigation on small screens. */
-export function BottomLink({ href, children, icon, match }: { href: string; children: ReactNode; icon: ReactNode; match?: string[] }) {
+/** Bundbjælken på mobil: ikon 22 px, etiket på én linje, trykflade mindst 56 px høj. */
+export function BottomLink({ href, children, icon, match, badge }: { href: string; children: ReactNode; icon: ReactNode; match?: string[]; badge?: number }) {
   const path = usePathname();
-  const active = [href, ...(match ?? [])].some((p) => path === p || path.startsWith(p + "/"));
+  const active = [href, ...(match ?? [])].some((p) => path === p || (p !== "/dashboard" && path.startsWith(p + "/")));
   return (
-    <Link href={href} className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10.5px] ${active ? "text-ink" : "text-ink-4"}`}>
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-[3px] px-1 text-[11px] [&>svg]:size-[22px] ${
+        active ? "text-ink [&>svg]:text-cyan" : "text-ink-4"
+      }`}
+    >
       {icon}
-      {children}
+      <span className="max-w-full truncate">{children}</span>
+      {badge ? (
+        <span className="absolute left-1/2 top-1.5 ml-1.5 min-w-[16px] rounded-full bg-violet px-1 text-center text-[10px] font-bold leading-4 text-white">{badge}</span>
+      ) : null}
     </Link>
   );
 }

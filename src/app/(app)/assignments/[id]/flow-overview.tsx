@@ -124,7 +124,7 @@ export async function FlowOverview({ id }: { id: string }) {
             <>
               <div className="text-xs text-ink-4">{t(b.includesPending ? "consumedInclPending" : "consumed")}</div>
               <div className="mt-1 flex items-baseline gap-1.5">
-                <span className="num text-[34px] font-extrabold leading-none tracking-[-0.03em] text-ink">{kr(b.consumed).replace(/\s?kr\.?$/, "")}</span>
+                <span className="num text-[26px] font-extrabold sm:text-[34px] leading-none tracking-[-0.03em] text-ink">{kr(b.consumed).replace(/\s?kr\.?$/, "")}</span>
                 <span className="num text-sm font-semibold text-ink-3">{t("of", { total: kr(b.max) })}</span>
               </div>
               <div className="mt-4">

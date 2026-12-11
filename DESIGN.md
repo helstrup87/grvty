@@ -108,11 +108,11 @@ components:
   panel:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.xl}"
-    padding: "22px"
+    padding: "22px" # 16px under 640 px
   card-inset:
     backgroundColor: "{colors.surface-2}"
     rounded: "{rounded.lg}"
-    padding: "18px"
+    padding: "18px" # 14px under 640 px
   nav-item:
     textColor: "{colors.ink-3}"
     typography: "{typography.body}"
@@ -186,7 +186,11 @@ Scene: senior-konsulenter og kundegodkendere, der arbejder i korte, fokuserede r
 - **Indhold:** 32 px sidemargen. Grid med 20 px mellemrum. Overblik er 2 kolonner (ca. 1,5 : 1) og fuld bredde til kalender og lister.
 - **Hver side starter med "hvad nu":** overskrift med status og derefter Næste skridt / Din næste handling.
 - **Højst 5 faner** pr. objekt. Fanerne viser antal ting, der venter.
-- **Mobil (under 900 px):** sidemenuen bliver en bundbjælke med de 4 grupper. Kort stables. Kalenderen viser 1 uge ad gangen.
+- **Mobil (under 1024 px):** sidemenuen bliver en bundbjælke med de 4 første punkter og *Mere*. Kort stables. Kalenderen viser 1 uge ad gangen. Skitse: designmodellen › Mobil.
+  - **Topbjælke:** 56 px med logo (18 px), klokke og avatar. Sprogvalget ligger i *Mere* og under Konto. Ingen sløring bag logoet (gradienten forsvinder i et `backdrop-filter`-lag).
+  - **Bundbjælke:** fanebladene er mindst 56 px høje, ikon 22 px, etiket 11 px på én linje med korte navne ("Opgaver", ikke "Mine opgaver"). Bjælken lægger `env(safe-area-inset-bottom)` til, og indholdet holder fri af den.
+  - **Mere:** et ark nedefra over en dæmpet baggrund, med punkterne som fliser i 3 kolonner, sprogvalg og den primære knap. Lukker ved Escape, tryk udenfor og sideskift.
+  - **Tæthed (under 640 px):** kortpolstring 16 px (`card`) og 14 px (`card-inset`). Sidetitel 22/28. Tal i kort 24 px.
 - **Afstand:** mere luft over en overskrift end under. Tætte grupper, tydelig adskillelse.
 
 ## Elevation & Depth

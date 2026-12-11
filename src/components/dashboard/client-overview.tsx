@@ -109,7 +109,7 @@ export async function ClientOverview({ user, approved }: { user: CurrentUser; ap
 
       <Card title={t("spend")} actions={<Badge>{new Date().getFullYear()}</Badge>}>
         <div className="mb-1.5 text-xs text-ink-4">{t("invoicedThisYear")}</div>
-        <div className="num text-[30px] font-extrabold leading-none tracking-[-0.03em] text-ink">{kr(invoiced._sum.clientTotal ?? 0)}</div>
+        <div className="num text-2xl font-extrabold sm:text-[30px] leading-none tracking-[-0.03em] text-ink">{kr(invoiced._sum.clientTotal ?? 0)}</div>
         {main && (
           <div className="mt-5">
             <div className="mb-2 text-xs text-ink-4">{t("budgetUsed", { title: main.title })}</div>

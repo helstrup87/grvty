@@ -96,11 +96,11 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <div className="mb-1.5 text-xs text-ink-4">{t("netToYou")}</div>
-            <div className="num text-[30px] font-extrabold leading-none tracking-[-0.03em] text-ink">{kr(net)}</div>
+            <div className="num text-2xl font-extrabold sm:text-[30px] leading-none tracking-[-0.03em] text-ink">{kr(net)}</div>
           </div>
           <div>
             <div className="mb-1.5 text-xs text-ink-4">{t("fromCreated")}</div>
-            <div className="num text-[30px] font-extrabold leading-none tracking-[-0.03em] text-ice">{kr(referral)}</div>
+            <div className="num text-2xl font-extrabold sm:text-[30px] leading-none tracking-[-0.03em] text-ice">{kr(referral)}</div>
           </div>
         </div>
         <div className="mt-4 flex h-2 overflow-hidden rounded-full bg-surface-3">

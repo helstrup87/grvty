@@ -854,6 +854,7 @@ export const en: Messages = {
   shell: {
     mainNav: "Main menu",
     groups: { start: "Get started", work: "Work", opportunities: "Opportunities", money: "Money", you: "You", find: "Find", admin: "Grvty" },
+    tabs: { onboarding: "Onboarding", status: "Status", overview: "Overview", myAssignments: "Assignments", assignments: "Assignments", time: "Time", approvals: "Approvals", matches: "Matches", consultants: "Consultants" },
     nav: {
       onboarding: "Onboarding",
       status: "Application status",

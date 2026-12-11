@@ -3,7 +3,7 @@
  * lilac keyword, no eyebrow labels, no gradient text, status colours only where they mean something.
  */
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { LOCKUP, MARK_BOX, MARK_D, MARK_GRADIENT, MARK_STROKE, WORDMARK_D } from "./brand-paths";
 
 export function cn(...c: (string | false | null | undefined)[]) {
@@ -25,9 +25,9 @@ export function PageHeader({
   compact?: boolean;
 }) {
   return (
-    <div className={cn(compact ? "mb-0" : "mb-7", "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between")}>
+    <div className={cn(compact ? "mb-0" : "mb-5 sm:mb-7", "flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-end sm:justify-between")}>
       <div className="min-w-0">
-        <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.035em] sm:text-[34px]">
+        <h1 className="text-[22px] font-extrabold leading-[28px] tracking-[-0.03em] sm:text-[34px] sm:leading-tight sm:tracking-[-0.035em]">
           {title} {keyword && <span className="kw">{keyword}</span>}
         </h1>
         {subtitle && <p className="mt-1.5 max-w-2xl text-sm text-ink-3">{subtitle}</p>}
@@ -146,7 +146,7 @@ export function Stat({ label, value, hint, tone }: { label: ReactNode; value: Re
   return (
     <div>
       <div className="mb-1.5 text-xs text-ink-4">{label}</div>
-      <div className={cn("num text-[30px] font-extrabold leading-none tracking-[-0.03em]", tone === "ice" ? "text-ice" : tone === "lilac" ? "text-lilac" : "text-ink")}>
+      <div className={cn("num text-2xl font-extrabold sm:text-[30px] leading-none tracking-[-0.03em]", tone === "ice" ? "text-ice" : tone === "lilac" ? "text-lilac" : "text-ink")}>
         {value}
       </div>
       {hint && <div className="mt-1.5 text-xs text-ink-4">{hint}</div>}
@@ -183,15 +183,24 @@ function MarkGradient({ id }: { id: string }) {
   );
 }
 
+/**
+ * Unikt gradient-id pr. forekomst. Et delt id bryder ringen, når den første forekomst ligger
+ * i et skjult element (fx sidemenuen på mobil): browseren maler ikke en gradient fra display:none.
+ */
+function useGradientId(prefix: string) {
+  return `${prefix}-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+}
+
 /** Mærket: den åbne bane alene (tomme tilstande, fejringer). Højden sættes med className, bredden følger. */
 export function Mark({ className }: { className?: string }) {
   const [x, y, w, h] = MARK_BOX;
+  const g = useGradientId("grvty-mark-g");
   return (
     <svg viewBox={`${x} ${y} ${w} ${h}`} className={cn("w-auto", className)} aria-hidden>
       <defs>
-        <MarkGradient id="grvty-mark-g" />
+        <MarkGradient id={g} />
       </defs>
-      <path d={MARK_D} fill="none" stroke="url(#grvty-mark-g)" strokeWidth={MARK_STROKE.lockup} strokeLinecap="round" />
+      <path d={MARK_D} fill="none" stroke={`url(#${g})`} strokeWidth={MARK_STROKE.lockup} strokeLinecap="round" />
     </svg>
   );
 }
@@ -202,14 +211,15 @@ export function Mark({ className }: { className?: string }) {
  */
 export function Logo({ className }: { className?: string }) {
   const [, , , vbH] = LOCKUP.viewBox.split(" ").map(Number);
+  const g = useGradientId("grvty-logo-g");
   return (
     <span className={cn("inline-flex text-[21px] text-ink", className)}>
       <svg viewBox={LOCKUP.viewBox} style={{ height: `${vbH / LOCKUP.unitsPerEm}em`, width: "auto" }} role="img" aria-label="grvty">
         <defs>
-          <MarkGradient id="grvty-logo-g" />
+          <MarkGradient id={g} />
         </defs>
         <g transform={`translate(${LOCKUP.markTx} ${LOCKUP.markTy}) scale(${LOCKUP.markScale})`}>
-          <path d={MARK_D} fill="none" stroke="url(#grvty-logo-g)" strokeWidth={MARK_STROKE.lockup} strokeLinecap="round" />
+          <path d={MARK_D} fill="none" stroke={`url(#${g})`} strokeWidth={MARK_STROKE.lockup} strokeLinecap="round" />
         </g>
         <path transform={`translate(${LOCKUP.wordTx} 0)`} fill="currentColor" d={WORDMARK_D} />
       </svg>

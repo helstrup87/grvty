@@ -852,6 +852,7 @@ export const da = {
   shell: {
     mainNav: "Hovedmenu",
     groups: { start: "Kom i gang", work: "Arbejde", opportunities: "Muligheder", money: "Penge", you: "Dig", find: "Find", admin: "Grvty" },
+    tabs: { onboarding: "Onboarding", status: "Status", overview: "Overblik", myAssignments: "Opgaver", assignments: "Opgaver", time: "Tid", approvals: "Godkend", matches: "Matches", consultants: "Konsulenter" },
     nav: {
       onboarding: "Onboarding",
       status: "Status på ansøgning",

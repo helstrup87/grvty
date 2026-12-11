@@ -28,6 +28,7 @@ import { Logo } from "@/components/ui";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { NavLink, BottomLink } from "@/components/nav-link";
 import { CommandPalette } from "@/components/shell/command-palette";
+import { MoreSheet } from "@/components/shell/more-sheet";
 import { doSignOut } from "@/lib/signout-action";
 
 type Item = { href: string; label: string; icon: ReactNode; badge?: number; match?: string[] };
@@ -130,7 +131,25 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const cta = approved
     ? { href: "/assignments/new", label: isClient && !isConsultant ? t("newAssignment") : t("bringIn") }
     : null;
-  const bottom = groups.flatMap((g) => g.items).slice(0, 4);
+  // Bundbjælken: de fire første punkter med korte etiketter på én linje. Resten ligger i Mere-arket.
+  const tabKey: Record<string, string> = {
+    "/onboarding": "onboarding",
+    "/pending": "status",
+    "/dashboard": "overview",
+    "/assignments": isClient && !isConsultant ? "assignments" : "myAssignments",
+    "/time": "time",
+    "/approvals": "approvals",
+    "/matches": "matches",
+    "/consultants": "consultants",
+  };
+  const bottom = groups
+    .flatMap((g) => g.items)
+    .slice(0, 4)
+    .map((i) => ({ ...i, label: tabKey[i.href] ? t(`tabs.${tabKey[i.href]}` as "tabs.overview") : i.label }));
+  const inBottom = new Set(bottom.map((i) => i.href));
+  const sheetGroups = groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => !inBottom.has(i.href)) }))
+    .filter((g) => g.items.length > 0);
   const initials = (user.name ?? user.email)
     .split(/[\s@.]+/)
     .filter(Boolean)
@@ -164,7 +183,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-space/85 px-4 backdrop-blur sm:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-space/95 px-4 sm:h-16 sm:px-8 lg:bg-space/85 lg:backdrop-blur">
           <Link href="/dashboard" className="lg:hidden">
             <Logo className="text-lg" />
           </Link>
@@ -183,7 +202,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             )}
           </div>
           <div className="ml-auto flex items-center gap-2.5">
-            <LocaleSwitcher />
+            <div className="hidden sm:block">
+              <LocaleSwitcher />
+            </div>
             <Link
               href="/notifications"
               className="relative grid h-[38px] w-[38px] place-items-center rounded-xl border border-line text-ink-2 hover:border-line-2"
@@ -215,36 +236,29 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </details>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-24 pt-7 sm:px-8 lg:pb-10">{children}</main>
-        <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-space/95 backdrop-blur lg:hidden" aria-label={t("mainNav")}>
+        <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-8 sm:pt-7 lg:pb-10">{children}</main>
+        <nav
+          className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-space/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+          aria-label={t("mainNav")}
+        >
           {bottom.map((i) => (
-            <BottomLink key={i.href} href={i.href} icon={i.icon} match={i.match}>
+            <BottomLink key={i.href} href={i.href} icon={i.icon} match={i.match} badge={i.badge}>
               {i.label}
             </BottomLink>
           ))}
-          <details className="flex-1">
-            <summary className="flex cursor-pointer list-none flex-col items-center gap-0.5 py-2 text-[10.5px] text-ink-4">
-              <LayoutGrid size={18} strokeWidth={1.7} />
-              {t("more")}
-            </summary>
-            <div className="fixed inset-x-3 bottom-16 max-h-[70vh] overflow-y-auto rounded-2xl border border-line-2 bg-surface-2 p-3 shadow-[0_-20px_40px_-12px_rgba(0,0,0,0.7)]">
-              {groups.map((g) => (
-                <div key={g.title} className="mb-2 flex flex-col gap-0.5">
-                  <div className="px-3 pb-1 text-[11px] font-semibold text-ink-4">{g.title}</div>
-                  {g.items.map((i) => (
-                    <NavLink key={i.href} href={i.href} badge={i.badge} icon={i.icon} match={i.match}>
-                      {i.label}
-                    </NavLink>
-                  ))}
-                </div>
-              ))}
-              {cta && (
-                <Link href={cta.href} className="btn-primary mt-1 w-full">
+          <MoreSheet
+            label={t("more")}
+            groups={sheetGroups}
+            languageLabel={tc("language")}
+            language={<LocaleSwitcher block />}
+            cta={
+              cta && (
+                <Link href={cta.href} className="btn-primary h-12 w-full text-sm">
                   <Plus size={16} strokeWidth={2} /> {cta.label}
                 </Link>
-              )}
-            </div>
-          </details>
+              )
+            }
+          />
         </nav>
       </div>
     </div>

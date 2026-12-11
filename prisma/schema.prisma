@@ -54,6 +54,12 @@ model User {
   totpSecret  String?
   totpEnabled Boolean @default(false)
 
+  // Valgfri adgangskode (scrypt-hash). Login-link pr. e-mail virker altid.
+  passwordHash   String?
+  passwordSetAt  DateTime?
+  failedLogins   Int       @default(0)
+  lockedUntil    DateTime?
+
   // Who brought this person onto the platform (invitation = traceable referral)
   invitedById String?
   invitedBy   User?   @relation("InvitedBy", fields: [invitedById], references: [id])

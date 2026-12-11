@@ -75,7 +75,7 @@ html{scroll-padding-top:24px}
 <header class="band"><div class="wrap">
   <h1>Sådan hænger Grvty sammen. <span>Og hvad der mangler.</span></h1>
   <p class="lead">Pilotversionen kører i produktion på app.grvty.dk. Tegningen viser modulerne i appen, hvor de kører, og hvilke eksterne tjenester de taler med. Planlagte integrationer er stiplede.</p>
-  <div class="date">Status pr. 9. december 2026</div>
+  <div class="date">Status pr. 11. december 2026</div>
   <div class="kpis">
     <div class="kpi k-b"><b>17</b><small>moduler bygget og i drift</small></div>
     <div class="kpi k-p"><b>1 + 3</b><small>delvist: daglige jobs, plus 3 moduler hvor AI venter på nøgle</small></div>
@@ -161,6 +161,7 @@ html{scroll-padding-top:24px}
   <p class="lead" style="margin-top:0">Tegningen opdateres i samme commit som de ændringer, den beskriver. Nyeste øverst.</p>
   <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Dato</th><th>Ændring</th></tr></thead><tbody>
     <!-- LOG: tilføj nye rækker her, nyeste øverst -->
+    <tr><td style="white-space:nowrap">11. dec. 2026</td><td>Login: valgfri adgangskode ved siden af login-linket. Vælges under Konto, nulstilles pr. mail, kontoen låses 15 min. efter 5 forkerte forsøg. Login-siden har fået forsidens bane med stjerner.</td></tr>
     <tr><td style="white-space:nowrap">9. dec. 2026</td><td>Designsystem-fanen er fjernet fra Admin. Designsystemet bor nu kun i designmodellen i Claude (Grvty designmodel), med DESIGN.md som regelsæt i repoet.</td></tr>
     <tr><td style="white-space:nowrap">9. dec. 2026</td><td>grvty.dk og www.grvty.dk peger nu også på Render og sender videre til app.grvty.dk.</td></tr>
     <tr><td style="white-space:nowrap">9. dec. 2026</td><td>Første version: 18 moduler, produktion på Render og app.grvty.dk, Brevo-mail, planlagte integrationer og abonnementer.</td></tr>
@@ -175,7 +176,7 @@ document.getElementById('users').innerHTML=users.map((u,i)=>`<rect class="usr" x
 
 // [navn i tegning (linjer), status b|p, ai, indhold]
 const mods=[
- [['Login og 2FA'],'b',0,'Login-link på mail, tofaktor (TOTP), roller og sessioner. Google/Microsoft-login er kodet, men ikke slået til.','Login og sikkerhed'],
+ [['Login og 2FA'],'b',0,'Login-link på mail eller valgfri adgangskode (scrypt, låsning efter 5 forsøg, nulstilling pr. mail), tofaktor (TOTP), roller og sessioner. Google/Microsoft-login er kodet, men ikke slået til.','Login og sikkerhed'],
  [['Invitation og','optagelse'],'b',0,'Invitationer, ansøgning og admin-godkendelse af nye medlemmer.','Invitation og optagelse'],
  [['Onboarding','og profil'],'b',1,'CV-upload, AI-analyse og AI-interview, profil med kildemarkering, certificeringer.','Onboarding og profil'],
  [['Vilkår og','kalender'],'b',0,'"Din tid, dine vilkår": dagsfliser, pris, kontraktlængde, synlighed og 4-ugers kalender.','Vilkår og kalender'],

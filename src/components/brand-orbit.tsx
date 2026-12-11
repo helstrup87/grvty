@@ -7,7 +7,7 @@ import { OrbitStars } from "./orbit-stars";
  * men med tynd streg og en svag glød. Kun i brand-øjeblikke, aldrig i arbejdsskærme (DESIGN.md › Logo).
  * Placering og størrelse sættes med className (position: absolute).
  * `stars`: banen tegnes af små stjernelys i stedet for en streg. De glider langsomt rundt langs banen
- * og blinker svagt (forsiden). Se OrbitStars.
+ * og blinker svagt (forside og login). Se OrbitStars.
  */
 
 export function BrandOrbit({ className, stars = false }: { className?: string; stars?: boolean }) {

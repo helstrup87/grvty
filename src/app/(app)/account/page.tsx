@@ -5,11 +5,12 @@ import { requireUser, requiresTwoFactor } from "@/lib/session";
 import { Badge, Card, Notice, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { LocaleSwitcher } from "@/components/locale-switcher";
-import { deleteAccount, updateAccount } from "./actions";
+import { deleteAccount, removePassword, setPassword, updateAccount } from "./actions";
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; pw?: string }> }) {
   const user = await requireUser({ allowPending: true });
   const t = await getTranslations("account");
+  const ta = await getTranslations("auth");
   const tc = await getTranslations("common");
   const locale = await getLocale();
   const sp = await searchParams;
@@ -41,6 +42,52 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           {requiresTwoFactor(user) && <span className="ml-2 text-xs text-ink-4">{t("requiredForRole")}</span>}
         </p>
         {!user.totpEnabled && <Link href="/security/2fa" className="btn-secondary mt-3">{t("enable2fa")}</Link>}
+
+        <div id="password" className="mt-6 scroll-mt-24 border-t border-line pt-5">
+          <h3 className="font-semibold text-ink">{t("password")}</h3>
+          <p className="mt-1 text-sm text-ink-3">
+            {user.passwordHash && user.passwordSetAt
+              ? t("passwordSetOn", { date: user.passwordSetAt.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }) })
+              : t("passwordNone")}
+          </p>
+          {sp.pw === "saved" && <div className="mt-3"><Notice tone="cyan">{t("passwordSaved")}</Notice></div>}
+          {sp.pw === "removed" && <div className="mt-3"><Notice tone="cyan">{t("passwordRemoved")}</Notice></div>}
+          {sp.pw && ["short", "long", "email", "mismatch", "current"].includes(sp.pw) && (
+            <div className="mt-3"><Notice tone="pink">{ta(`pw.${sp.pw as "short" | "long" | "email" | "mismatch" | "current"}`)}</Notice></div>
+          )}
+          <form action={setPassword} className="mt-4 grid max-w-md gap-3">
+            <input type="email" name="username" value={user.email} autoComplete="username" readOnly hidden />
+            {user.passwordHash && (
+              <label>
+                <span className="label">{t("currentPassword")}</span>
+                <input name="current" type="password" required autoComplete="current-password" className="input h-11 sm:h-[38px]" />
+              </label>
+            )}
+            <label>
+              <span className="label">{ta("newPassword")}</span>
+              <input name="password" type="password" required minLength={10} maxLength={200} autoComplete="new-password" className="input h-11 sm:h-[38px]" />
+            </label>
+            <label>
+              <span className="label">{ta("repeatPassword")}</span>
+              <input name="repeat" type="password" required minLength={10} maxLength={200} autoComplete="new-password" className="input h-11 sm:h-[38px]" />
+            </label>
+            <div>
+              <SubmitButton className="btn-secondary">{user.passwordHash ? t("changePassword") : t("choosePassword")}</SubmitButton>
+            </div>
+          </form>
+          {user.passwordHash && (
+            <details className="mt-4 max-w-md text-sm">
+              <summary className="cursor-pointer text-ink-3 hover:text-ink">{t("removePassword")}</summary>
+              <form action={removePassword} className="mt-3 flex flex-wrap items-end gap-2">
+                <label className="min-w-0 flex-1">
+                  <span className="label">{t("currentPassword")}</span>
+                  <input name="current" type="password" required autoComplete="current-password" className="input" />
+                </label>
+                <SubmitButton className="btn-ghost">{t("removePassword")}</SubmitButton>
+              </form>
+            </details>
+          )}
+        </div>
       </Card>
       <Card title={t("legal")}>
         <ul className="space-y-1 text-sm">

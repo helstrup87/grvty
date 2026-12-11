@@ -1,38 +1,51 @@
 import { getTranslations } from "next-intl/server";
-import { emailSignIn, oauthSignIn } from "./actions";
+import { oauthSignIn } from "./actions";
+import { LoginForm } from "./login-form";
 import { env } from "@/lib/env";
 import { Logo, Notice } from "@/components/ui";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { BrandOrbit } from "@/components/brand-orbit";
 import { SubmitButton } from "@/components/submit-button";
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ callbackUrl?: string; error?: string }> }) {
-  const { callbackUrl, error } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ callbackUrl?: string; error?: string; mode?: string; reset?: string }> }) {
+  const { callbackUrl, error, mode, reset } = await searchParams;
   const t = await getTranslations("auth");
+  const errorText =
+    error === "Verification"
+      ? t("errorVerification")
+      : error === "password"
+        ? t("errorPassword")
+        : error === "locked"
+          ? t("errorLocked")
+          : error === "reset"
+            ? t("errorReset")
+            : t("errorGeneric");
   return (
     <main className="space-stage flex min-h-screen flex-col justify-center px-6">
-      <BrandOrbit className="left-[calc(50%-550px)] top-[calc(50%-392px)] w-[1100px] max-sm:left-[calc(50%-250px)] max-sm:top-[calc(50%-178px)] max-sm:w-[500px]" />
+      {/* Samme bane med stjerner som forsiden */}
+      <BrandOrbit
+        stars
+        className="left-[calc(50%-560px)] top-[calc(50%-400px)] w-[1120px] max-sm:left-[calc(50%-330px)] max-sm:top-[calc(50%-235px)] max-sm:w-[660px] max-sm:opacity-80"
+      />
       <div className="mx-auto w-full max-w-md">
       <div className="mb-8 flex items-center justify-between">
         <Logo />
         <LocaleSwitcher />
       </div>
-      <div className="card bg-surface/95 p-7 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.9)]">
+      <div className="card bg-surface/75 p-6 backdrop-blur-md shadow-[0_40px_80px_-30px_rgb(0_0_0/0.9)]">
         <h1 className="text-[26px] font-extrabold tracking-[-0.03em]">{t("loginTitle")}</h1>
         <p className="mt-2 text-sm text-ink-3">{t("loginSubtitle")}</p>
         {error && (
           <div className="mt-4">
-            <Notice tone="pink">{error === "Verification" ? t("errorVerification") : t("errorGeneric")}</Notice>
+            <Notice tone="pink">{errorText}</Notice>
           </div>
         )}
-        <form action={emailSignIn} className="mt-6 space-y-4">
-          <input type="hidden" name="callbackUrl" value={callbackUrl ?? "/dashboard"} />
-          <div>
-            <label className="label" htmlFor="email">{t("email")}</label>
-            <input id="email" name="email" type="email" required autoComplete="email" className="input" placeholder="navn@firma.dk" />
+        {reset === "sent" && (
+          <div className="mt-4">
+            <Notice tone="cyan">{t("resetSent")}</Notice>
           </div>
-          <SubmitButton className="btn-primary w-full">{t("sendLink")}</SubmitButton>
-        </form>
+        )}
+        <LoginForm callbackUrl={callbackUrl ?? "/dashboard"} initialMode={mode === "password" ? "password" : "link"} />
         {(env.googleEnabled || env.microsoftEnabled) && (
           <>
             <div className="my-6 flex items-center gap-3 text-xs text-ink-4">

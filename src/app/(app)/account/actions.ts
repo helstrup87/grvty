@@ -1,10 +1,11 @@
 "use server";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/session";
+import { currentSessionToken, requireUser } from "@/lib/session";
 import { deleteFile } from "@/lib/storage";
 import { audit } from "@/lib/audit";
 import { signOut } from "@/lib/auth";
+import { checkNewPassword, hashPassword, verifyPassword, PASSWORD_MAX } from "@/lib/password";
 
 export async function updateAccount(formData: FormData) {
   const user = await requireUser({ allowPending: true });
@@ -51,6 +52,8 @@ export async function deleteAccount(formData: FormData) {
         image: null,
         applicationMessage: null,
         totpSecret: null,
+        passwordHash: null,
+        passwordSetAt: null,
         totpEnabled: false,
         status: "SUSPENDED",
         deletedAt: new Date(),
@@ -59,4 +62,41 @@ export async function deleteAccount(formData: FormData) {
   ]);
   await audit(user.id, "account.deleted", "User", user.id);
   await signOut({ redirectTo: "/" });
+}
+
+/**
+ * Vælg eller skift adgangskode. Har man allerede en, kræves den nuværende.
+ * Har man glemt den, bruger man "Glemt adgangskode?" på login-siden.
+ * Andre sessioner logges ud, når koden skiftes.
+ */
+export async function setPassword(formData: FormData) {
+  const user = await requireUser({ allowPending: true });
+  const current = String(formData.get("current") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const repeat = String(formData.get("repeat") ?? "");
+  if (user.passwordHash && (current.length > PASSWORD_MAX || !(await verifyPassword(current, user.passwordHash)))) {
+    redirect("/account?pw=current#password");
+  }
+  const problem = checkNewPassword(password, repeat, user.email);
+  if (problem) redirect(`/account?pw=${problem}#password`);
+  await db.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await hashPassword(password), passwordSetAt: new Date(), failedLogins: 0, lockedUntil: null },
+  });
+  const token = await currentSessionToken();
+  await db.session.deleteMany({ where: { userId: user.id, ...(token ? { sessionToken: { not: token } } : {}) } });
+  await audit(user.id, user.passwordHash ? "auth.password_changed" : "auth.password_set", "User", user.id);
+  redirect("/account?pw=saved#password");
+}
+
+/** Fjern adgangskoden igen; login sker så kun med link. Kræver den nuværende kode. */
+export async function removePassword(formData: FormData) {
+  const user = await requireUser({ allowPending: true });
+  const current = String(formData.get("current") ?? "");
+  if (!user.passwordHash || current.length > PASSWORD_MAX || !(await verifyPassword(current, user.passwordHash))) {
+    redirect("/account?pw=current#password");
+  }
+  await db.user.update({ where: { id: user.id }, data: { passwordHash: null, passwordSetAt: null, failedLogins: 0, lockedUntil: null } });
+  await audit(user.id, "auth.password_removed", "User", user.id);
+  redirect("/account?pw=removed#password");
 }

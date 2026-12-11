@@ -8,7 +8,7 @@ En enkelt Next.js-applikation (App Router) med server-rendering og **server acti
 
 ```
 Browser ──► Next.js (React Server Components + server actions)
-              │   ├─ Auth.js v5 (database sessions, magic link / Google / Microsoft, TOTP-gate)
+              │   ├─ Auth.js v5 (database sessions, magic link / Google / Microsoft, TOTP-gate) + valgfri adgangskode (lib/password.ts: scrypt, egen session i samme tabel)
               │   ├─ next-intl (da/en, cookie-baseret)
               │   ├─ Claude via @anthropic-ai/sdk   (src/lib/ai.ts)
               │   ├─ S3-kompatibel lagring           (src/lib/storage.ts)

@@ -191,6 +191,7 @@ Scene: senior-konsulenter og kundegodkendere, der arbejder i korte, fokuserede r
   - **Bundbjælke:** fanebladene er mindst 56 px høje, ikon 22 px, etiket 11 px på én linje med korte navne ("Opgaver", ikke "Mine opgaver"). Bjælken lægger `env(safe-area-inset-bottom)` til, og indholdet holder fri af den.
   - **Mere:** et ark nedefra over en dæmpet baggrund, med punkterne som fliser i 3 kolonner, sprogvalg og den primære knap. Lukker ved Escape, tryk udenfor og sideskift.
   - **Overblik (under 640 px):** rækkefølgen er status, ugestriben (`WeekStrip`: de fire uger side om side, man stryger, næste uge titter frem), Næste skridt, Penge og opgaver. I Næste skridt er hele rækken trykfladen med en pil. Penge foldes til én linje, når alt er 0. Tomme tilstande vises som én linje (`Empty compact`).
+  - **Mobilmønstre:** lister i stedet for tabeller (det vigtige tal til højre), den primære handling fast lige over bundbjælken, ark nedefra i stedet for dialoger. Tid er bygget sådan: ugeskift, 7 dagknapper (prik = poster), dagens poster som rækker med statusstreg, registrering for den valgte dag og "Indsend uge" fast nederst.
   - **Tæthed (under 640 px):** kortpolstring 16 px (`card`) og 14 px (`card-inset`). Sidetitel 22/28. Tal i kort 24 px.
 - **Afstand:** mere luft over en overskrift end under. Tætte grupper, tydelig adskillelse.
 

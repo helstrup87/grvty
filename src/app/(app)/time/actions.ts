@@ -57,12 +57,10 @@ export async function deleteTime(formData: FormData) {
   redirect(back(formData, "/time"));
 }
 
-export async function submitWeek(formData: FormData) {
-  const user = await requireUser();
-  const assignmentId = s(formData, "assignmentId");
-  const ws = new Date(`${s(formData, "weekStart")}T00:00:00Z`);
+/** Indsender brugerens kladder for én opgave og én uge. Returnerer antal indsendte poster. */
+async function submitWeekFor(user: { id: string; name: string | null; email: string }, assignmentId: string, ws: Date) {
   const tm = await myTeamMembership(user.id, assignmentId);
-  if (!tm) redirect(back(formData, "/time"));
+  if (!tm) return 0;
   const res = await db.timeEntry.updateMany({
     where: { teamMemberId: tm.id, weekStart: ws, status: { in: ["DRAFT", "REJECTED"] } },
     data: { status: "SUBMITTED", submittedAt: new Date(), rejectionReason: null, remindersSent: 0, lastReminderAt: null },
@@ -78,6 +76,26 @@ export async function submitWeek(formData: FormData) {
       en: { title: `Time for approval: ${user.name ?? user.email}`, body: `${a.reference} · week of ${ws.toISOString().slice(0, 10)}` },
     }, `/assignments/${assignmentId}/time`);
   }
+  return res.count;
+}
+
+export async function submitWeek(formData: FormData) {
+  const user = await requireUser();
+  await submitWeekFor(user, s(formData, "assignmentId"), new Date(`${s(formData, "weekStart")}T00:00:00Z`));
+  redirect(back(formData, "/time"));
+}
+
+/** Indsender ugen for alle de opgaver, hvor brugeren har kladder (Tid-siden). */
+export async function submitWeekAll(formData: FormData) {
+  const user = await requireUser();
+  const ws = new Date(`${s(formData, "weekStart")}T00:00:00Z`);
+  if (Number.isNaN(ws.getTime())) redirect(back(formData, "/time"));
+  const drafts = await db.timeEntry.findMany({
+    where: { weekStart: ws, status: { in: ["DRAFT", "REJECTED"] }, teamMember: { userId: user.id } },
+    select: { assignmentId: true },
+    distinct: ["assignmentId"],
+  });
+  for (const d of drafts) await submitWeekFor(user, d.assignmentId, ws);
   redirect(back(formData, "/time"));
 }
 

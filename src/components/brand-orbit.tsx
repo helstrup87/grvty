@@ -29,9 +29,10 @@ export function BrandOrbit({ className, stars = false }: { className?: string; s
           <feGaussianBlur stdDeviation="0.35" />
         </filter>
         <radialGradient id="brand-orbit-halo">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.8" />
-          <stop offset="0.3" stopColor="#c9d8ff" stopOpacity="0.28" />
-          <stop offset="1" stopColor="#8fa8ff" stopOpacity="0" />
+          <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+          <stop offset="0.2" stopColor="#dbe6ff" stopOpacity="0.22" />
+          <stop offset="0.5" stopColor="#c9d8ff" stopOpacity="0.06" />
+          <stop offset="1" stopColor="#c9d8ff" stopOpacity="0" />
         </radialGradient>
       </defs>
       <path

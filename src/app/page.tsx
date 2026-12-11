@@ -299,13 +299,14 @@ export default async function Home() {
             {c.flow[0]} <span className="kw">{c.flow[1]}</span>
           </h2>
           <p className={`${lead} max-w-[520px]`}>{c.flowText}</p>
-          <div className="-mx-5 overflow-x-auto px-5">
-            <Reveal as="ol" className="relative mt-8 grid min-w-[600px] grid-cols-7">
-              <li aria-hidden className="absolute left-[7%] right-[7%] top-[21px] h-0.5 bg-line-2" />
-              <li aria-hidden className="steps-fill absolute left-[7%] top-[21px] h-0.5 grad-bg" />
+          <div className="sm:-mx-5 sm:overflow-x-auto sm:px-5">
+            {/* Mobil: lodret forløb. Fra sm: vandret linje med syv trin. */}
+            <Reveal as="ol" className="relative mt-8 flex flex-col gap-3 sm:grid sm:min-w-[600px] sm:grid-cols-7 sm:gap-0">
+              <li aria-hidden className="absolute bottom-[22px] left-[21px] top-[22px] w-0.5 bg-line-2 sm:bottom-auto sm:left-[7%] sm:right-[7%] sm:top-[21px] sm:h-0.5 sm:w-auto" />
+              <li aria-hidden className="steps-fill absolute left-[21px] top-[22px] grad-bg sm:left-[7%] sm:top-[21px]" />
               {c.steps.map((s, i) => (
-                <li key={s} className="relative flex flex-col items-center gap-1.5 text-[13px] font-semibold text-ink" style={{ transitionDelay: `${0.2 + i * 0.25}s` }}>
-                  <span className="num grid size-11 place-items-center rounded-full bg-deep text-[13px]">{i + 1}</span>
+                <li key={s} className="relative flex items-center gap-4 text-[15px] font-semibold text-ink sm:flex-col sm:gap-1.5 sm:text-[13px]" style={{ transitionDelay: `${0.2 + i * 0.25}s` }}>
+                  <span className="num grid size-11 shrink-0 place-items-center rounded-full bg-deep text-[13px]">{i + 1}</span>
                   {s}
                 </li>
               ))}

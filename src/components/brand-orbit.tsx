@@ -17,7 +17,7 @@ const RY = 11;
 const PHI = (-18 * Math.PI) / 180;
 const T0 = 50;
 const SPAN = 300;
-const COUNT = 90;
+const COUNT = 40;
 
 /** Deterministisk "tilfældighed", så server og klient tegner de samme stjerner. */
 function rand(i: number, salt: number) {
@@ -33,11 +33,11 @@ const STARS = Array.from({ length: COUNT }, (_, i) => {
   const ey = (RY + off * 0.6) * Math.sin(t);
   const x = CX + ex * Math.cos(PHI) - ey * Math.sin(PHI);
   const y = CY + ex * Math.sin(PHI) + ey * Math.cos(PHI);
-  const big = rand(i, 3) > 0.86;
+  const big = rand(i, 3) > 0.88;
   return {
     x: +x.toFixed(2),
     y: +y.toFixed(2),
-    r: +(big ? 0.17 + rand(i, 4) * 0.06 : 0.06 + rand(i, 4) * 0.08).toFixed(3),
+    r: +(big ? 0.09 + rand(i, 4) * 0.03 : 0.035 + rand(i, 4) * 0.04).toFixed(3),
     big,
     delay: +(0.3 + (i / COUNT) * 2.1).toFixed(2),
     twinkle: +(2.4 + rand(i, 5) * 3.2).toFixed(2),

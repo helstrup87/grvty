@@ -278,24 +278,18 @@
   .reveal[data-shown] > :nth-child(4) {
     transition-delay: 0.24s;
   }
-  /* Forløbet fyldes frem til trin 5 (Aktiv): lodret på mobil, vandret fra sm. */
-  .steps-fill {
-    width: 2px;
-    height: 0;
-    transition: height 2.2s 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  .flow-step {
+    animation: rise-in 0.5s cubic-bezier(0.2, 0.7, 0.1, 1) both;
   }
-  .reveal[data-shown] .steps-fill {
-    height: calc((100% - 44px) * 4 / 6);
+  .flow-seg {
+    animation: flow-seg linear both;
   }
-  @media (min-width: 40rem) {
-    .steps-fill {
+  @keyframes flow-seg {
+    from {
       width: 0;
-      height: 2px;
-      transition: width 2.2s 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
-    .reveal[data-shown] .steps-fill {
-      width: 57%;
-      height: 2px;
+    to {
+      width: 100%;
     }
   }
   .live-dot {
@@ -361,26 +355,17 @@
   @media (prefers-reduced-motion: reduce) {
     .brand-orbit,
     .celebrate,
+    .flow-step,
     .orbit-stars .orbit-glow,
     .orbit-star,
     .live-dot,
     .live-open {
       animation: none;
     }
-    .reveal > *,
-    .steps-fill {
+    .reveal > * {
       opacity: 1;
       transform: none;
       transition: none;
-    }
-    .steps-fill {
-      height: calc((100% - 44px) * 4 / 6);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) and (min-width: 40rem) {
-    .steps-fill {
-      width: 57%;
-      height: 2px;
     }
   }
 }

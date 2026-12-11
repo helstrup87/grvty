@@ -8,6 +8,7 @@ import { BrandOrbit } from "@/components/brand-orbit";
 import { ScoreRing } from "@/components/ds/score-ring";
 import { LiveWeek } from "@/components/landing/live-week";
 import { Reveal } from "@/components/landing/reveal";
+import { FlowOrbit } from "@/components/landing/flow-orbit";
 
 /** Forsiden følger tegnefladen "Forside" i designmodellen (porteføljekarriere, tagline spor 1). */
 const copy = {
@@ -60,8 +61,18 @@ const copy = {
       ["Fakturering", "Tid godkendes, og fakturagrundlaget laves for dig."],
     ],
     flow: ["Fra idé", "til betaling."],
-    flowText: "Hver opgave følger samme syv trin. Du ser altid, hvor den er, og hvad der venter på dig.",
-    steps: ["Scope", "Match", "Team", "SoW", "Aktiv", "Tid", "Betalt"],
+    flowText: "Hver opgave følger de samme syv trin. Du ser altid, hvor den er, og hvad der venter.",
+    steps: [
+      { name: "Scope", text: "Beskriv behovet. AI hjælper med at skærpe opgave, pris og varighed, før nogen bruger tid på det." },
+      { name: "Match", text: "Grvty foreslår de bedste profiler og viser, hvorfor de matcher. Begge parter siger ja." },
+      { name: "Team", text: "Én specialist eller et hold, hvor hver har sin rolle og sin sats." },
+      { name: "SoW", text: "Ét fælles Statement of Work med scope, pris og regler for ændringer. Godkendt af begge." },
+      { name: "Aktiv", text: "Arbejdet er i gang. Ændringer håndteres efter de regler, I har aftalt." },
+      { name: "Tid", text: "Tiden registreres løbende og godkendes af kunden." },
+      { name: "Betalt", text: "Fakturagrundlaget laves for dig, og pengene lander. Forløbet er slut." },
+    ],
+    stepOf: "Trin {n} af {total}: {step}",
+    chooseStep: "Vælg et trin",
     close: ["Du er", "tyngdepunktet."],
     closeText: "Grvty er et kurateret fællesskab i pilotfasen. Ansøg, og fortæl os om dine spor.",
     tagline: "Arbejd frit. Del værdien.",
@@ -121,7 +132,17 @@ const copy = {
     ],
     flow: ["From idea", "to payment."],
     flowText: "Every engagement follows the same seven steps. You always see where it is and what is waiting for you.",
-    steps: ["Scope", "Match", "Team", "SoW", "Active", "Time", "Paid"],
+    steps: [
+      { name: "Scope", text: "Describe the need. AI helps sharpen the work, price and duration before anyone spends time on it." },
+      { name: "Match", text: "Grvty suggests the best profiles and shows why they match. Both sides say yes." },
+      { name: "Team", text: "One specialist or a team where everyone has their own role and rate." },
+      { name: "SoW", text: "One shared Statement of Work with scope, price and change rules. Approved by both." },
+      { name: "Active", text: "The work is under way. Changes follow the rules you agreed on." },
+      { name: "Time", text: "Time is logged as you go and approved by the client." },
+      { name: "Paid", text: "The invoice basis is prepared for you, and the money lands. The engagement is done." },
+    ],
+    stepOf: "Step {n} of {total}: {step}",
+    chooseStep: "Choose a step",
     close: ["You are the", "centre of gravity."],
     closeText: "Grvty is a curated community in its pilot phase. Apply, and tell us about your tracks.",
     tagline: "Work freely. Share the value.",
@@ -299,18 +320,8 @@ export default async function Home() {
             {c.flow[0]} <span className="kw">{c.flow[1]}</span>
           </h2>
           <p className={`${lead} max-w-[520px]`}>{c.flowText}</p>
-          <div className="sm:-mx-5 sm:overflow-x-auto sm:px-5">
-            {/* Mobil: lodret forløb. Fra sm: vandret linje med syv trin. */}
-            <Reveal as="ol" className="relative mt-8 flex flex-col gap-3 sm:grid sm:min-w-[600px] sm:grid-cols-7 sm:gap-0">
-              <li aria-hidden className="absolute bottom-[22px] left-[21px] top-[22px] w-0.5 bg-line-2 sm:bottom-auto sm:left-[7%] sm:right-[7%] sm:top-[21px] sm:h-0.5 sm:w-auto" />
-              <li aria-hidden className="steps-fill absolute left-[21px] top-[22px] grad-bg sm:left-[7%] sm:top-[21px]" />
-              {c.steps.map((s, i) => (
-                <li key={s} className="relative flex items-center gap-4 text-[15px] font-semibold text-ink sm:flex-col sm:gap-1.5 sm:text-[13px]" style={{ transitionDelay: `${0.2 + i * 0.25}s` }}>
-                  <span className="num grid size-11 shrink-0 place-items-center rounded-full bg-deep text-[13px]">{i + 1}</span>
-                  {s}
-                </li>
-              ))}
-            </Reveal>
+          <div className="mt-10 sm:mt-14">
+            <FlowOrbit steps={c.steps} stepOf={c.stepOf} choose={c.chooseStep} />
           </div>
         </section>
 

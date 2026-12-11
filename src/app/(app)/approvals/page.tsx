@@ -1,94 +1,83 @@
 import Link from "next/link";
-import { getTranslations, getLocale } from "next-intl/server";
-import { db } from "@/lib/db";
+import { getTranslations } from "next-intl/server";
+import { Check, ChevronRight, Clock, Coins } from "lucide-react";
 import { requireUser } from "@/lib/session";
-import { dec, formatMoney, formatNumber } from "@/lib/money";
-import { Card, Empty, PageHeader } from "@/components/ui";
+import { clientNextSteps } from "@/lib/next-steps";
+import { Card, Celebrate, Empty, PageHeader } from "@/components/ui";
+import { NextStepRow } from "@/components/ds/next-step";
+import { SubmitButton } from "@/components/submit-button";
+import { approveSelected } from "./actions";
 
-export default async function ApprovalsPage() {
+const selectable = (key: string) => key.startsWith("time:") || key.startsWith("basis:");
+
+/**
+ * Godkendelser: én indbakke. Uger og fakturagrundlag kan krydses af og godkendes samlet
+ * (knappen ligger fast over bundbjælken på mobil). SoW, ændringer og milepæle åbnes og læses enkeltvis.
+ */
+export default async function ApprovalsPage({ searchParams }: { searchParams: Promise<{ approved?: string }> }) {
   const user = await requireUser();
+  const { approved } = await searchParams;
   const t = await getTranslations("approvals");
-  const locale = await getLocale();
-  const orgIds = user.memberships
-    .filter((m) => m.organization.type === "CLIENT" && m.roles.some((r) => r === "APPROVER" || r === "OWNER"))
-    .map((m) => m.organizationId);
-  const [sows, time, bases, milestones] = await Promise.all([
-    db.sowVersion.findMany({
-      where: { status: "PENDING_APPROVAL", sow: { assignment: { clientOrgId: { in: orgIds } } }, approvals: { none: { party: "CLIENT" } } },
-      include: { sow: { include: { assignment: true } } },
-    }),
-    db.timeEntry.findMany({
-      where: { status: "SUBMITTED", assignment: { clientOrgId: { in: orgIds } } },
-      include: { assignment: true, teamMember: { include: { user: true } } },
-      orderBy: { submittedAt: "asc" },
-    }),
-    db.invoiceBasis.findMany({ where: { status: "PENDING_CLIENT_APPROVAL", assignment: { clientOrgId: { in: orgIds } } }, include: { assignment: true } }),
-    db.milestone.findMany({ where: { status: "DELIVERED", assignment: { clientOrgId: { in: orgIds } } }, include: { assignment: true } }),
-  ]);
-  const weeks = new Map<string, { assignmentId: string; title: string; who: string; week: string; total: ReturnType<typeof dec> }>();
-  for (const e of time) {
-    const k = `${e.assignmentId}|${e.teamMemberId}|${e.weekStart.toISOString()}`;
-    const cur = weeks.get(k);
-    weeks.set(k, {
-      assignmentId: e.assignmentId,
-      title: e.assignment.title,
-      who: e.teamMember.user.name ?? e.teamMember.user.email,
-      week: e.weekStart.toLocaleDateString(locale),
-      total: (cur?.total ?? dec(0)).add(e.quantity),
-    });
-  }
-  const nothing = sows.length + weeks.size + bases.length + milestones.length === 0;
+  const td = await getTranslations("dash");
+  const steps = (await clientNextSteps(user)).filter((s) => s.icon !== "match" && s.icon !== "nda");
+  const quick = steps.filter((s) => selectable(s.key));
+  const read = steps.filter((s) => !selectable(s.key));
+  const n = Number(approved) || 0;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-5">
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
-      {nothing && <Empty>{t("empty")}</Empty>}
-      {sows.length > 0 && (
-        <Card title={t("sows")}>
-          <ul className="divide-y divide-line text-sm">
-            {sows.map((v) => (
-              <li key={v.id} className="flex justify-between py-2">
-                <span>{v.sow.assignment.title} · v{v.number}</span>
-                <Link href={`/assignments/${v.sow.assignmentId}/sow`} className="text-lilac underline">{t("review")}</Link>
-              </li>
+      {n > 0 && <Celebrate title={td("approvedN", { n })}>{td("approvedHint")}</Celebrate>}
+      {steps.length === 0 && <Empty title={t("empty")}>{t("emptyHint")}</Empty>}
+
+      {read.length > 0 && (
+        <Card title={t("readFirst")} actions={<span className="text-xs text-ink-4">{read.length}</span>}>
+          <div className="-my-1">
+            {read.map((s) => (
+              <NextStepRow key={s.key} icon={s.icon} tone={s.tone} title={s.title} meta={s.meta} href={s.href} action={s.action} />
             ))}
-          </ul>
+          </div>
         </Card>
       )}
-      {weeks.size > 0 && (
-        <Card title={t("time")}>
-          <ul className="divide-y divide-line text-sm">
-            {[...weeks.values()].map((w, i) => (
-              <li key={i} className="flex justify-between py-2">
-                <span>{w.title} · {w.who} · {t("weekOf", { date: w.week })} · {formatNumber(w.total, locale)}</span>
-                <Link href={`/assignments/${w.assignmentId}/time`} className="text-lilac underline">{t("review")}</Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-      {milestones.length > 0 && (
-        <Card title={t("milestones")}>
-          <ul className="divide-y divide-line text-sm">
-            {milestones.map((m) => (
-              <li key={m.id} className="flex justify-between py-2">
-                <span>{m.assignment.title} · {m.title}</span>
-                <Link href={`/assignments/${m.assignmentId}/time`} className="text-lilac underline">{t("review")}</Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-      {bases.length > 0 && (
-        <Card title={t("bases")}>
-          <ul className="divide-y divide-line text-sm">
-            {bases.map((b) => (
-              <li key={b.id} className="flex justify-between py-2">
-                <span>{b.reference} · {b.assignment.title} · {formatMoney(b.clientTotal, b.currency, locale)}</span>
-                <Link href={`/assignments/${b.assignmentId}/billing`} className="text-lilac underline">{t("review")}</Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
+
+      {quick.length > 0 && (
+        <form action={approveSelected}>
+          <input type="hidden" name="returnTo" value="/approvals" />
+          <Card title={t("canApprove")} actions={<span className="text-xs text-ink-4">{quick.length}</span>}>
+            <ul className="-mx-4 -my-1 sm:-mx-[22px]">
+              {quick.map((s) => {
+                const Icon = s.icon === "money" ? Coins : Clock;
+                return (
+                  <li key={s.key} className="flex items-center border-t border-line first:border-t-0">
+                    <label className="flex min-h-[64px] min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 pl-4 sm:pl-[22px]">
+                      <input type="checkbox" name="items" value={s.key} defaultChecked className="h-5 w-5 shrink-0 rounded-md accent-violet" />
+                      <Icon size={16} strokeWidth={1.7} className="shrink-0 text-lilac max-sm:hidden" aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-ink">{s.title}</span>
+                        {s.meta && <span className="line-clamp-2 block text-[12.5px] text-ink-4 sm:truncate">{s.meta}</span>}
+                      </span>
+                      {s.amount && <span className="num shrink-0 font-bold text-ink">{s.amount}</span>}
+                    </label>
+                    <Link
+                      href={s.href}
+                      aria-label={`${t("open")}: ${s.title}`}
+                      className="mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink-3 hover:bg-surface-2 hover:text-ink sm:mr-3"
+                    >
+                      <ChevronRight size={18} />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+          <div className="h-20 sm:hidden" aria-hidden />
+          <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur sm:static sm:mt-3 sm:rounded-[18px] sm:border sm:px-[22px] sm:py-4">
+            <div className="min-w-0 flex-1 text-xs leading-snug text-ink-3">{td("neverAuto")}</div>
+            <SubmitButton className="btn-primary h-11 px-5 text-sm sm:h-9" confirm={td("batchConfirm")} confirmTitle={td("batchConfirmTitle")} confirmLabel={td("approveSelected")}>
+              <Check size={16} /> {td("approveSelected")}
+            </SubmitButton>
+          </div>
+        </form>
       )}
     </div>
   );

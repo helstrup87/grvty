@@ -6,7 +6,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { db } from "./db";
 import type { CurrentUser } from "./session";
 import { requiresStagedDisclosure } from "./matching";
-import { dec, formatMoney } from "./money";
+import { dec, formatMoney, formatNumber } from "./money";
 import type { NextStepIcon } from "@/components/ds/next-step";
 
 export interface NextStep {
@@ -144,7 +144,7 @@ export async function clientNextSteps(user: CurrentUser): Promise<NextStep[]> {
         key: `time:${k}`,
         icon: "time",
         title: t("approveWeek", { week: weekLabel(list[0].weekStart, locale), name: tm.user.name ?? tm.user.email }),
-        meta: `${list[0].assignment.title} · ${qty.toString()} ${tm.rateUnit === "DAY" ? t("days") : t("hours")} · ${days > 0 ? t("waitingDays", { n: days }) : t("submittedToday")}`,
+        meta: `${list[0].assignment.title} · ${formatNumber(qty, locale)} ${tm.rateUnit === "DAY" ? t("days") : t("hours")} · ${days > 0 ? t("waitingDays", { n: days }) : t("submittedToday")}`,
         href: `/assignments/${list[0].assignmentId}/time`,
         action: t("reviewAction"),
         assignmentId: list[0].assignmentId,

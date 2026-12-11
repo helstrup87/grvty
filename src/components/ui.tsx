@@ -107,9 +107,33 @@ export function Field({ label, children, hint, htmlFor }: { label: ReactNode; ch
 }
 
 /** Empty state: small ring, one sentence, one action. */
-export function Empty({ children, action, title }: { children: ReactNode; action?: ReactNode; title?: ReactNode }) {
+/**
+ * Tom tilstand. `compact`: på mobil (under 640 px) en enkelt linje i stedet for den store
+ * udgave, så en skærm højst har én stor tom tilstand.
+ */
+export function Empty({ children, action, title, compact }: { children: ReactNode; action?: ReactNode; title?: ReactNode; compact?: boolean }) {
   return (
-    <div className="flex flex-col items-center px-6 py-8 text-center">
+    <>
+      {compact && (
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-3 text-sm sm:hidden">
+          <Mark className="h-3.5" />
+          <p className="min-w-0 text-ink-3">
+            {title && <span className="font-semibold text-ink">{title}. </span>}
+            {children}
+          </p>
+          {action && <div className="col-start-2">{action}</div>}
+        </div>
+      )}
+      <EmptyFull action={action} title={title} className={compact ? "max-sm:hidden" : undefined}>
+        {children}
+      </EmptyFull>
+    </>
+  );
+}
+
+function EmptyFull({ children, action, title, className }: { children: ReactNode; action?: ReactNode; title?: ReactNode; className?: string }) {
+  return (
+    <div className={cn("flex flex-col items-center px-6 py-8 text-center", className)}>
       <Mark className="mb-3 h-[26px]" />
       {title && <div className="font-semibold text-ink">{title}</div>}
       <p className="max-w-sm text-sm text-ink-3">{children}</p>

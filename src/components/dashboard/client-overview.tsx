@@ -58,7 +58,7 @@ export async function ClientOverview({ user, approved }: { user: CurrentUser; ap
   const main = assignments.find((a) => a.status === "ACTIVE" && a.budgetMax);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+    <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-[1.5fr_1fr]">
       <div className="lg:col-span-2">
         <PageHeader
           compact
@@ -71,7 +71,7 @@ export async function ClientOverview({ user, approved }: { user: CurrentUser; ap
 
       <Card title={t("toApprove")}>
         {approvals.length === 0 ? (
-          <Empty title={t("nothingToApprove")}>{t("nothingToApproveHint")}</Empty>
+          <Empty compact title={t("nothingToApprove")}>{t("nothingToApproveHint")}</Empty>
         ) : (
           <form action={approveSelected}>
             <input type="hidden" name="returnTo" value="/dashboard" />

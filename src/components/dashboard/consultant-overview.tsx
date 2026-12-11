@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations, getLocale } from "next-intl/server";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronRight, Coins } from "lucide-react";
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/session";
 import { consultantNextSteps, weekLabel } from "@/lib/next-steps";
@@ -11,6 +11,7 @@ import { dec, formatMoney } from "@/lib/money";
 import { Badge, Card, Celebrate, Empty, PageHeader } from "@/components/ui";
 import { NextStepRow } from "@/components/ds/next-step";
 import { WeekCalendar } from "@/components/ds/week-calendar";
+import { WeekStrip } from "@/components/ds/week-strip";
 import { AssignmentCard } from "./assignment-card";
 import { greeting } from "./greeting";
 
@@ -48,10 +49,13 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
   const equityTeam = team.find((x) => x.assignment.compensationType !== "CASH");
   const first = (user.name ?? user.email).split(/[\s@]/)[0];
   const action = steps.filter((s) => s.key !== "profile").length;
+  const showEquity = profile?.compensation === "CASH_AND_EQUITY" || Boolean(equityTeam);
+  // På mobil foldes Penge til én linje, når der intet er at vise.
+  const moneyEmpty = !showEquity && [net, referral, paid, pending].every((v) => v.isZero());
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
-      <div className="lg:col-span-2">
+    <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-[1.5fr_1fr]">
+      <div className="max-sm:order-0 lg:col-span-2">
         <PageHeader
           compact
           title={`${await greeting(first)}.`}
@@ -72,9 +76,25 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
         )}
       </div>
 
-      <Card title={t("nextSteps")} actions={steps.length ? <Badge tone="violet">{t("needsAction", { n: steps.length })}</Badge> : null}>
+      <Card
+        className="min-w-0 max-sm:order-1 sm:hidden"
+        title={t("nextFourWeeks")}
+        actions={
+          <Link href="/profile?edit=terms" className="btn-ghost -mr-2 h-7 px-2.5">
+            {t("editWeekShort")}
+          </Link>
+        }
+      >
+        <WeekStrip weeks={calendar} />
+      </Card>
+
+      <Card
+        className="max-sm:order-2"
+        title={t("nextSteps")}
+        actions={steps.length ? <Badge tone="violet">{t("needsAction", { n: steps.length })}</Badge> : null}
+      >
         {steps.length === 0 ? (
-          <Empty title={t("nothingWaiting")}>{t("nothingWaitingHint")}</Empty>
+          <Empty compact title={t("nothingWaiting")}>{t("nothingWaitingHint")}</Empty>
         ) : (
           steps.map((s, i) => (
             <NextStepRow
@@ -92,7 +112,20 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
         )}
       </Card>
 
-      <Card title={t("money")} actions={<Badge>{new Date().toLocaleDateString(locale, { month: "long" })}</Badge>}>
+      {moneyEmpty && (
+        <Link href="/billing" className="card flex items-center gap-3 max-sm:order-3 sm:hidden">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-surface-3 text-lilac">
+            <Coins size={18} strokeWidth={1.7} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">{t("money")}</span>
+            <span className="block text-[13px] text-ink-3">{t("noPayoutsYet")}</span>
+          </span>
+          <ChevronRight size={16} className="text-ink-3" />
+        </Link>
+      )}
+
+      <Card className={moneyEmpty ? "max-sm:hidden" : "max-sm:order-3"} title={t("money")} actions={<Badge>{new Date().toLocaleDateString(locale, { month: "long" })}</Badge>}>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <div className="mb-1.5 text-xs text-ink-4">{t("netToYou")}</div>
@@ -110,7 +143,7 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
           <span>{t("paidOut", { amount: kr(paid) })}</span>
           <span>{t("awaiting", { amount: kr(pending) })}</span>
         </div>
-        {(profile?.compensation === "CASH_AND_EQUITY" || equityTeam) && (
+        {showEquity && (
           <div className="mt-5 border-t border-line pt-4">
             <div className="mb-1 text-xs text-ink-4">{t("futureOwnership")}</div>
             <div className="text-base font-bold text-lilac">
@@ -124,7 +157,7 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
       </Card>
 
       <Card
-        className="lg:col-span-2"
+        className="max-sm:hidden lg:col-span-2"
         title={t("nextFourWeeks")}
         actions={
           <>
@@ -139,7 +172,7 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
       </Card>
 
       <Card
-        className="lg:col-span-2"
+        className="max-sm:order-4 lg:col-span-2"
         title={t("activeAssignments")}
         actions={
           <Link href="/assignments" className="btn-ghost h-7 px-2.5">
@@ -148,7 +181,7 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
         }
       >
         {team.length === 0 ? (
-          <Empty title={t("noAssignments")} action={<Link href="/opportunities" className="btn-secondary">{t("seeOpportunities")}</Link>}>
+          <Empty compact title={t("noAssignments")} action={<Link href="/opportunities" className="btn-secondary">{t("seeOpportunities")}</Link>}>
             {t("noAssignmentsHint")}
           </Empty>
         ) : (

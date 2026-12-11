@@ -1,12 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Clock, Orbit, FileCheck2, UserRound, Coins, ShieldCheck, Lock, MessageCircle, Building2 } from "lucide-react";
+import { ChevronRight, Clock, Orbit, FileCheck2, UserRound, Coins, ShieldCheck, Lock, MessageCircle, Building2 } from "lucide-react";
 import { cn } from "@/components/ui";
 
 const ICONS = { time: Clock, match: Orbit, sow: FileCheck2, profile: UserRound, money: Coins, verify: ShieldCheck, nda: Lock, message: MessageCircle, org: Building2 };
 export type NextStepIcon = keyof typeof ICONS;
 
-/** One row in a "Næste skridt" queue: icon, title, meta and exactly one action. */
+/**
+ * One row in a "Næste skridt" queue: icon, title, meta and exactly one action.
+ * På mobil er hele rækken trykfladen (med en pil), så knappen ikke presser teksten sammen.
+ */
 export function NextStepRow({
   icon,
   title,
@@ -28,7 +31,7 @@ export function NextStepRow({
 }) {
   const Icon = ICONS[icon];
   return (
-    <div className="grid grid-cols-[36px_1fr_auto] items-center gap-3.5 border-t border-line py-3.5 first:border-t-0">
+    <div className="relative grid grid-cols-[36px_1fr_auto] items-center gap-3 border-t border-line py-3 first:border-t-0 sm:gap-3.5 sm:py-3.5">
       <span
         className={cn(
           "grid h-9 w-9 place-items-center rounded-[11px]",
@@ -46,9 +49,14 @@ export function NextStepRow({
         </div>
         {meta && <div className="mt-0.5 text-[12.5px] text-ink-4">{meta}</div>}
       </div>
-      <Link href={href} className={primary ? "btn-primary" : "btn-secondary"}>
+      <Link href={href} className={cn(primary ? "btn-primary" : "btn-secondary", "max-sm:hidden")}>
         {action}
       </Link>
+      <Link href={href} aria-label={typeof action === "string" ? action : undefined} className="absolute inset-0 rounded-xl sm:hidden" />
+      <span className="flex items-center gap-1 text-xs font-semibold text-ink-3 sm:hidden" aria-hidden>
+        {primary && <span className="text-ice">{action}</span>}
+        <ChevronRight size={16} />
+      </span>
     </div>
   );
 }

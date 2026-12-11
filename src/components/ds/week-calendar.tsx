@@ -1,9 +1,9 @@
 import { getTranslations, getLocale } from "next-intl/server";
-import type { CalendarWeek } from "@/lib/calendar";
+import type { CalendarDay, CalendarWeek } from "@/lib/calendar";
 import { weekLabel } from "@/lib/next-steps";
 import { cn } from "@/components/ui";
 
-const KIND_CLASS = {
+export const KIND_CLASS = {
   consulting: "day-consulting",
   fractional: "day-fractional",
   equity: "day-equity",
@@ -11,6 +11,17 @@ const KIND_CLASS = {
   open: "day-open",
   off: "day-off",
 } as const;
+
+type T = Awaited<ReturnType<typeof getTranslations<"ds">>>;
+
+/** Teksten på en dagflise (`short` til de smalle fliser på mobil). Delt mellem kalenderen og ugestriben på mobil. */
+export function dayText(d: CalendarDay, t: T, short = false) {
+  if (d.kind === "open") return d.matchScore ? t(short ? "cal.openMatchShort" : "cal.openMatch", { score: d.matchScore }) : t("cal.open");
+  if (short && d.kind === "equity" && !d.label) return t("cal.equityShort");
+  if (d.kind === "off") return t("cal.off");
+  if (d.kind === "free") return t("cal.free");
+  return d.label ?? t(`cal.${d.kind}`);
+}
 
 /** Signature: the 4-week calendar of day tiles (DESIGN.md › Components). */
 export async function WeekCalendar({ weeks }: { weeks: CalendarWeek[] }) {
@@ -41,15 +52,7 @@ export async function WeekCalendar({ weeks }: { weeks: CalendarWeek[] }) {
                 title={d.date.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}
               >
                 <span className="truncate">
-                  {d.kind === "open"
-                    ? d.matchScore
-                      ? t("cal.openMatch", { score: d.matchScore })
-                      : t("cal.open")
-                    : d.kind === "off"
-                      ? t("cal.off")
-                      : d.kind === "free"
-                        ? t("cal.free")
-                        : (d.label ?? t(`cal.${d.kind}`))}
+                  {dayText(d, t)}
                   {d.today && d.kind !== "off" ? <span className="font-normal opacity-80"> · {t("cal.today")}</span> : null}
                 </span>
               </div>

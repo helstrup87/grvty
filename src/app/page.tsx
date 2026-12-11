@@ -145,7 +145,7 @@ export default async function Home() {
   return (
     <main className="space-stage min-h-screen">
       <BrandOrbit
-        draw
+        stars
         className="right-[-320px] top-[60px] w-[1180px] max-lg:right-[-420px] max-sm:right-[-300px] max-sm:top-[40px] max-sm:w-[620px] max-sm:opacity-60"
       />
       <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-8 lg:px-12">

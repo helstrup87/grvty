@@ -229,16 +229,33 @@
     animation: rise-in 0.6s cubic-bezier(0.2, 0.7, 0.1, 1) both;
   }
   /* Forsiden: levende portefølje-uge og afsløring ved scroll (designmodellen › Forside) */
-  .orbit-draw path {
-    stroke-dasharray: 100;
-    animation: orbit-draw 2.4s cubic-bezier(0.6, 0, 0.2, 1) both;
+  .orbit-stars .orbit-glow {
+    animation: orbit-glow-in 2.4s ease-out both;
   }
-  @keyframes orbit-draw {
+  @keyframes orbit-glow-in {
     from {
-      stroke-dashoffset: 100;
+      opacity: 0;
+    }
+  }
+  .orbit-star {
+    animation:
+      star-in 0.9s var(--d) cubic-bezier(0.2, 0.7, 0.1, 1) both,
+      star-twinkle var(--tw) calc(var(--d) + 0.9s + var(--ph)) ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @keyframes star-in {
+    from {
+      opacity: 0;
+      transform: scale(0.2);
+    }
+  }
+  @keyframes star-twinkle {
+    from {
+      opacity: 1;
     }
     to {
-      stroke-dashoffset: 0;
+      opacity: 0.3;
     }
   }
   .reveal > * {
@@ -331,7 +348,8 @@
   @media (prefers-reduced-motion: reduce) {
     .brand-orbit,
     .celebrate,
-    .orbit-draw path,
+    .orbit-stars .orbit-glow,
+    .orbit-star,
     .live-dot,
     .live-open {
       animation: none;

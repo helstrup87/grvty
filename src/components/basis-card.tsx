@@ -7,7 +7,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { decideBasis } from "@/app/(app)/billing/actions";
 
 export type BasisFull = Prisma.InvoiceBasisGetPayload<{
-  include: { lines: { include: { teamMember: { include: { user: true } } } }; payouts: { include: { recipient: true } }; invoice: true; milestone: true };
+  include: { lines: { include: { teamMember: { include: { user: true } } } }; payouts: { include: { recipient: true } }; invoice: true; milestone: true; leadUser: true; leadOrg: true };
 }>;
 
 export const basisTone = { DRAFT: "neutral", PENDING_CLIENT_APPROVAL: "amber", APPROVED: "violet", INVOICED: "cyan", PAID: "green", SETTLED: "green", CANCELLED: "pink" } as const;
@@ -31,6 +31,11 @@ export async function BasisCard({ b, canApprove, showInternal }: { b: BasisFull;
         </div>
         <Badge tone={basisTone[b.status]}>{t(`statusShort.${b.status}`)}</Badge>
       </div>
+      {b.leadUser && (
+        <p className="mt-2 text-[12.5px] text-ink-3">
+          {t("leadNote", { name: b.leadUser.name ?? b.leadUser.email, company: b.leadOrg?.name ?? "–" })}
+        </p>
+      )}
       {/* Linjer: rækker på mobil, tabel fra sm */}
       <ul className="mt-3 border-y border-line sm:hidden">
         {b.lines.map((l) => (
@@ -132,5 +137,7 @@ export const basisInclude = {
   lines: { include: { teamMember: { include: { user: true } } } },
   payouts: { include: { recipient: true } },
   invoice: true,
+  leadUser: true,
+  leadOrg: true,
   milestone: true,
 } satisfies Prisma.InvoiceBasisInclude;

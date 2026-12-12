@@ -94,6 +94,7 @@ model User {
   payouts              Payout[]
   certificationsVerified Certification[]     @relation("CertVerifier")
   invoiceBasesApproved InvoiceBasis[]        @relation("InvoiceBasisApprover")
+  invoiceBasesLed      InvoiceBasis[]        @relation("InvoiceBasisLead")
 }
 
 // Auth.js (NextAuth v5) tables
@@ -175,6 +176,7 @@ model Organization {
   teamMembers        TeamMember[]
   confidentialSearches ConfidentialSearch[]
   payouts            Payout[]
+  invoiceBasesLed    InvoiceBasis[]       @relation("InvoiceBasisLeadOrg")
 }
 
 model Membership {
@@ -768,6 +770,9 @@ model InvoiceBasis {
 
   remindersSent   Int       @default(0)
   lastReminderAt  DateTime?
+  // Teammodel "ledende sælger": hele beløbet udbetales til den ledende sælgers selskab. Fastlåst, når grundlaget dannes.
+  leadUserId      String?
+  leadOrgId       String?
   approvedById    String?
   approvedAt      DateTime?
   createdAt       DateTime  @default(now())
@@ -776,6 +781,8 @@ model InvoiceBasis {
   assignment  Assignment         @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   milestone   Milestone?         @relation(fields: [milestoneId], references: [id])
   approvedBy  User?              @relation("InvoiceBasisApprover", fields: [approvedById], references: [id])
+  leadUser    User?              @relation("InvoiceBasisLead", fields: [leadUserId], references: [id])
+  leadOrg     Organization?      @relation("InvoiceBasisLeadOrg", fields: [leadOrgId], references: [id])
   lines       InvoiceBasisLine[]
   timeEntries TimeEntry[]
   invoice     Invoice?

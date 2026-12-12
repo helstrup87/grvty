@@ -8,6 +8,7 @@ import { db } from "./db";
 import { calculateBilling, type BillingInputLine } from "./billing";
 import { nextReference } from "./settings";
 import { dec } from "./money";
+import { payoutTargets, teamTermsOf } from "./team-model";
 
 async function referralTerms(assignmentId: string) {
   const versions = await db.sowVersion.findMany({
@@ -18,6 +19,15 @@ async function referralTerms(assignmentId: string) {
   const current = versions.filter((v) => v.status === "APPROVED").at(-1);
   if (!first || !current || !current.referrerId || !current.referralPct || !current.referralMonths) return null;
   return { referrerId: current.referrerId, pct: current.referralPct, months: current.referralMonths, startsAt: first.lockedAt! };
+}
+
+/** Ledende sælger fra den godkendte SoW: bruger, teammedlem og selskab, der modtager hele udbetalingen. */
+async function leadOf(assignmentId: string) {
+  const approved = await db.sowVersion.findFirst({ where: { sow: { assignmentId }, status: "APPROVED" }, select: { content: true } });
+  const terms = teamTermsOf(approved?.content);
+  if (terms.model !== "LEAD" || !terms.leadUserId) return null;
+  const tm = await db.teamMember.findUnique({ where: { assignmentId_userId: { assignmentId, userId: terms.leadUserId } }, include: { user: true } });
+  return tm ? { userId: tm.userId, orgId: tm.supplierOrgId, teamMember: tm } : null;
 }
 
 async function createBasis(opts: {
@@ -32,6 +42,7 @@ async function createBasis(opts: {
   const approved = await db.sowVersion.findFirst({ where: { sow: { assignmentId: a.id }, status: "APPROVED" } });
   const feeRate = approved?.feeRate ?? a.feeRate;
   const referral = await referralTerms(a.id);
+  const lead = await leadOf(a.id);
   const r = calculateBilling({
     lines: opts.lines,
     feeRate,
@@ -48,6 +59,8 @@ async function createBasis(opts: {
       periodEnd: opts.periodEnd,
       milestoneId: opts.milestoneId ?? null,
       currency: a.currency,
+      leadUserId: lead?.userId ?? null,
+      leadOrgId: lead?.orgId ?? null,
       status: "PENDING_CLIENT_APPROVAL",
       consultantAmount: r.consultantAmount,
       feeRate,
@@ -102,13 +115,13 @@ export async function createMonthlyBasis(assignmentId: string, periodStart: Date
   return createBasis({ assignmentId, lines, periodStart, periodEnd, timeEntryIds: entries.map((e) => e.id) });
 }
 
-/** Basis for an accepted fixed-price milestone, attributed to the lead (first accepted) consultant. */
+/** Basis for an accepted fixed-price milestone, attributed to the lead seller (or the first accepted seller). */
 export async function createMilestoneBasis(milestoneId: string) {
   const m = await db.milestone.findUniqueOrThrow({
     where: { id: milestoneId },
     include: { assignment: { include: { team: { where: { status: "ACCEPTED" }, include: { user: true }, orderBy: { createdAt: "asc" } } } } },
   });
-  const lead = m.assignment.team[0];
+  const lead = (await leadOf(m.assignmentId))?.teamMember ?? m.assignment.team[0];
   if (!lead || m.status !== "ACCEPTED") return null;
   return createBasis({
     assignmentId: m.assignmentId,
@@ -131,25 +144,22 @@ export async function onBasisApproved(basisId: string) {
     { invoiceBasisId: b.id, account: "PLATFORM_FEE", amount: b.feeAmount.neg(), currency: b.currency, memo: "Grvty fee" },
   ];
   const payouts: Prisma.PayoutCreateManyInput[] = [];
-  for (const l of b.lines) {
-    if (!l.teamMember) continue;
+  // Ledende sælger: hele sælgerbeløbet skyldes og udbetales til den ledende sælgers selskab. Linjerne er dokumentation.
+  const lead = b.leadUserId ? { userId: b.leadUserId, orgId: b.leadOrgId } : null;
+  const targets = payoutTargets(
+    b.lines.filter((l) => l.teamMember).map((l) => ({ userId: l.teamMember!.userId, orgId: l.teamMember!.supplierOrgId, amount: l.netToConsultant })),
+    lead,
+  );
+  for (const p of targets) {
     ledger.push({
       invoiceBasisId: b.id,
       account: "CONSULTANT_PAYABLE",
-      amount: l.netToConsultant.neg(),
+      amount: p.amount.neg(),
       currency: b.currency,
-      userId: l.teamMember.userId,
-      memo: l.description,
+      userId: p.userId,
+      memo: lead ? "Lead seller – whole team" : (b.lines.find((l) => l.teamMember?.userId === p.userId)?.description ?? "Seller"),
     });
-    if (l.netToConsultant.gt(0))
-      payouts.push({
-        invoiceBasisId: b.id,
-        kind: "CONSULTANT",
-        recipientUserId: l.teamMember.userId,
-        recipientOrgId: l.teamMember.supplierOrgId,
-        amount: l.netToConsultant,
-        currency: b.currency,
-      });
+    payouts.push({ invoiceBasisId: b.id, kind: "CONSULTANT", recipientUserId: p.userId, recipientOrgId: p.orgId, amount: p.amount, currency: b.currency });
   }
   if (b.referralAmount.gt(0) && referral) {
     ledger.push({ invoiceBasisId: b.id, account: "REFERRAL_PAYABLE", amount: b.referralAmount.neg(), currency: b.currency, userId: referral.referrerId, memo: "Referral reward" });

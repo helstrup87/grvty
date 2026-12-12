@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { approvedSowVersion, canApproveForClient, canManage, currentSowVersion, isTeamMember, loadAssignment } from "@/lib/assignments";
 import { DEFAULT_NOTICE_DAYS, monthUsageHours, ongoingTermsOf } from "@/lib/ongoing";
+import { teamTermsOf } from "@/lib/team-model";
 import { sowTexts, type SowContent } from "@/lib/sow";
 import { formatMoney, formatNumber, formatPct } from "@/lib/money";
 import { Badge, Card, Celebrate, Empty, Notice } from "@/components/ui";
@@ -37,7 +38,9 @@ export default async function SowPage({
   const money = (x: unknown) => (x == null || x === "" ? "–" : formatMoney(x as string, a.currency, locale));
   const isOriginator = a.originatorId === user.id;
   const cr = v?.changeRequestId ? await db.changeRequest.findUnique({ where: { id: v.changeRequestId } }) : null;
-  const errorKeys = ["team", "pending", "client", "milestones", "ongoing", "forbidden", "hash", "state"];
+  const errorKeys = ["team", "pending", "client", "milestones", "ongoing", "lead", "forbidden", "hash", "state"];
+  const teamTerms = teamTermsOf(content);
+  const leadC = teamTerms.model === "LEAD" ? content?.parties.consultants.find((c) => c.userId === teamTerms.leadUserId) : undefined;
   const approved = approvedSowVersion(a);
   const terms = ongoingTermsOf(approved);
   const usage = terms ? await monthUsageHours(id, new Date()) : 0;
@@ -159,6 +162,27 @@ export default async function SowPage({
                       <option value="ONGOING">{t("pricing.ONGOING")}</option>
                     </select>
                   </div>
+                  {content.parties.consultants.length > 1 && (
+                    <div className="grid gap-4 rounded-xl border border-line p-4 sm:col-span-2 sm:grid-cols-2">
+                      <div>
+                        <span className="label">{t("teamModel")}</span>
+                        <select name="teamModel" defaultValue={content.team?.model ?? "INDIVIDUAL"} className="input">
+                          <option value="INDIVIDUAL">{t("teamModels.INDIVIDUAL")}</option>
+                          <option value="LEAD">{t("teamModels.LEAD")}</option>
+                        </select>
+                      </div>
+                      <div>
+                        <span className="label">{t("leadSeller")}</span>
+                        <select name="leadUserId" defaultValue={content.team?.leadUserId ?? ""} className="input">
+                          <option value="">–</option>
+                          {content.parties.consultants.map((c) => (
+                            <option key={c.userId} value={c.userId}>{c.name}{c.company ? ` · ${c.company}` : ""}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <p className="-mt-2 text-xs text-ink-4 sm:col-span-2">{t("teamModelHint")}</p>
+                    </div>
+                  )}
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <span className="label">{t("capHours")}</span>
@@ -228,10 +252,16 @@ export default async function SowPage({
                   {content.parties.consultants.map((c) => (
                     <li key={c.userId}>
                       {t("consultant")}: <strong className="text-ink">{c.name}</strong>
+                      {leadC?.userId === c.userId && <> <Badge tone="violet">{t("leadBadge")}</Badge></>}
                       {c.company && ` · ${c.company}`} {c.role && `· ${c.role}`} · {money(c.rate)} / {t(`unit.${c.unit}`)} {c.allocation && `· ${c.allocation}`}
                     </li>
                   ))}
                 </ul>
+                {content.parties.consultants.length > 1 && (
+                  <p className="mt-2 text-xs text-ink-3">
+                    {leadC ? t("teamModelLead", { name: leadC.name, company: leadC.company ?? "–" }) : t("teamModelIndividual")}
+                  </p>
+                )}
               </section>
               <section className="grid gap-5 sm:grid-cols-2">
                 <div>
@@ -354,7 +384,15 @@ export default async function SowPage({
                         <input type="hidden" name="versionId" value={v.id} />
                         <input type="hidden" name="hash" value={v.contentHash ?? ""} />
                         <input type="hidden" name="party" value="CONSULTANT" />
-                        <SubmitButton confirm={t("confirmApprove")}>{t("approveAsConsultant")}</SubmitButton>
+                        <SubmitButton
+                          confirm={
+                            leadC && leadC.userId !== user.id
+                              ? `${t("confirmApprove")} ${t("confirmLeadModel", { name: leadC.name, company: leadC.company ?? "–" })}`
+                              : t("confirmApprove")
+                          }
+                        >
+                          {t("approveAsConsultant")}
+                        </SubmitButton>
                       </form>
                     )}
                     {(canApproveForClient(user, a) || manage || content.parties.consultants.some((c) => c.userId === user.id)) && (

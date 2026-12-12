@@ -18,6 +18,7 @@ import { audit, clientIp, userAgent } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import { dec } from "@/lib/money";
 import { DEFAULT_NOTICE_DAYS, endDateAfterNotice, ongoingTermsOf } from "@/lib/ongoing";
+import { leadProblem } from "@/lib/team-model";
 
 function s(formData: FormData, k: string) {
   return String(formData.get(k) ?? "").trim();
@@ -117,6 +118,9 @@ export async function saveSow(formData: FormData) {
         noticeDays: notice != null && notice >= 0 ? Math.min(365, Math.round(notice)) : DEFAULT_NOTICE_DAYS,
       };
     } else delete content.ongoing;
+    // Teammodel: låses med SoW'en. Ledende sælger kræver mindst to sælgere og et selskab at udbetale til.
+    const leadUserId = s(formData, "leadUserId");
+    content.team = s(formData, "teamModel") === "LEAD" ? { model: "LEAD", leadUserId: leadUserId || null } : { model: "INDIVIDUAL", leadUserId: null };
   }
   const pct = numOrNull(s(formData, "referralPct"));
   const months = numOrNull(s(formData, "referralMonths"));
@@ -148,6 +152,7 @@ export async function submitSow(formData: FormData) {
   if (!a.clientOrgId) redirect(`/assignments/${id}/sow?error=client`);
   const content = v.content as unknown as SowContent;
   if (v.pricingModel === "FIXED_MILESTONES" && content.milestones.length === 0) redirect(`/assignments/${id}/sow?error=milestones`);
+  if (content.team?.model === "LEAD" && leadProblem({ model: "LEAD", leadUserId: content.team.leadUserId }, content.parties.consultants)) redirect(`/assignments/${id}/sow?error=lead`);
   if (v.pricingModel === "ONGOING" && (!content.ongoing?.capHoursPerMonth || content.ongoing.noticeDays == null)) redirect(`/assignments/${id}/sow?error=ongoing`);
   const hash = sowHash(v);
   await db.sowVersion.update({ where: { id: v.id }, data: { status: "PENDING_APPROVAL", contentHash: hash } });

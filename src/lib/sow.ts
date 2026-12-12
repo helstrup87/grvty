@@ -48,6 +48,8 @@ export interface SowContent {
   changes: { number: number; title: string; description: string }[];
   /** Kun ved prismodel ONGOING: loft i timer pr. måned for hele teamet og opsigelsesvarsel i dage. */
   ongoing?: { capHoursPerMonth: number | null; noticeDays: number | null };
+  /** Teammodel. Mangler feltet, er det "hver for sig". Se src/lib/team-model.ts. */
+  team?: { model: "INDIVIDUAL" | "LEAD"; leadUserId: string | null };
 }
 
 const T = {
@@ -149,6 +151,7 @@ export function buildSowContent(a: AssignmentFull, locale: string, previous?: So
     },
     changes: previous?.changes ?? [],
     ...(previous?.ongoing ? { ongoing: previous.ongoing } : {}),
+    ...(previous?.team ? { team: previous.team } : {}),
   };
 }
 
@@ -283,6 +286,17 @@ export async function renderSowPdf(opts: {
     w.text(
       `${L("Konsulent", "Consultant")}: ${k.name}${k.company ? `, ${k.company}` : ""}${k.cvr ? ` (CVR ${k.cvr})` : ""}${k.role ? ` – ${k.role}` : ""} · ${money(k.rate)} / ${unit(k.unit)}${k.allocation ? ` · ${k.allocation}` : ""}`,
     );
+  }
+  const lead = c.team?.model === "LEAD" ? c.parties.consultants.find((k) => k.userId === c.team?.leadUserId) : undefined;
+  if (lead) {
+    w.text(
+      `${L("Teammodel", "Team model")}: ${L("ledende sælger", "lead seller")} – ${lead.name}${lead.company ? `, ${lead.company}` : ""}. ${L(
+        "Den ledende sælger er Kundens eneste modpart, og hele beløbet udbetales til den ledende sælgers selskab. Fordelingen mellem sælgerne sker uden for Grvty. De øvrige sælgere accepterer modellen ved deres godkendelse af denne SoW.",
+        "The lead seller is the Client's only counterparty, and the whole amount is paid to the lead seller's company. The split between the sellers happens outside Grvty. The other sellers accept the model by approving this SoW.",
+      )}`,
+    );
+  } else if (c.parties.consultants.length > 1) {
+    w.text(`${L("Teammodel", "Team model")}: ${L("hver for sig – hver sælger afregnes og udbetales for sig", "individual – each seller is billed and paid separately")}`);
   }
   w.text(L("Formidlet via Grvty. Grvty er ikke part i leverancen.", "Facilitated by Grvty. Grvty is not a party to the delivery."), { size: 9, color: [0.4, 0.4, 0.5] });
 

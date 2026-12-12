@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { canManage, loadAssignment } from "@/lib/assignments";
+import { canManage, currentSowVersion, loadAssignment } from "@/lib/assignments";
+import { teamTermsOf } from "@/lib/team-model";
 import { formatMoney } from "@/lib/money";
 import { Badge, Card, Empty, Notice } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -29,6 +30,10 @@ export default async function TeamPage({
   const manage = canManage(user, a) && a.status !== "COMPLETED" && a.status !== "CANCELLED";
   const team = a.team.filter((m) => m.status !== "REMOVED");
   const me = team.find((m) => m.userId === user.id);
+  // Teammodellen står i SoW'en (seneste version) og låses med den.
+  const teamTerms = teamTermsOf(currentSowVersion(a)?.content);
+  const leadM = team.find((m) => m.userId === teamTerms.leadUserId);
+  const ts = await getTranslations("sow");
   const mySupplierOrgs = user.memberships.filter((m) => m.organization.type === "SUPPLIER");
 
   const addCandidate = sp.add
@@ -78,6 +83,7 @@ export default async function TeamPage({
                   <td>
                     <Link href={`/consultants/${m.userId}`} className="text-ink hover:underline">{m.user.name ?? m.user.email}</Link>
                     {a.originatorId === m.userId && <Badge tone="violet">{t("originator")}</Badge>}
+                    {leadM?.id === m.id && <> <Badge tone="violet">{ts("leadBadge")}</Badge></>}
                   </td>
                   <td>{m.roleTitle ?? "–"}</td>
                   <td>{formatMoney(m.rate, a.currency, locale)} / {t(`unit.${m.rateUnit}`)}</td>
@@ -99,6 +105,14 @@ export default async function TeamPage({
           </table>
         )}
         <p className="mt-3 text-xs text-ink-4">{t("rateNote")}</p>
+        {team.length > 1 && (
+          <p className="mt-2 text-xs text-ink-3">
+            {leadM
+              ? ts("teamModelLead", { name: leadM.user.name ?? leadM.user.email, company: leadM.supplierOrg?.name ?? "–" })
+              : ts("teamModelIndividual")}{" "}
+            <Link href={`/assignments/${id}/sow`} className="text-lilac underline">{t("teamModelInSow")}</Link>
+          </p>
+        )}
       </Card>
 
       {me && (

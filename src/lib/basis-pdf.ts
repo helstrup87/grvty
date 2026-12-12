@@ -39,6 +39,11 @@ export async function renderBasisPdf(b: BasisFull & { assignment: { reference: s
   );
   y -= 14;
   text(`${L("Status", "Status")}: ${b.status}${b.approvedAt ? ` · ${L("godkendt", "approved")} ${b.approvedAt.toISOString().slice(0, 10)}` : ""}`);
+  if (b.leadUser) {
+    y -= 14;
+    const who = `${b.leadUser.name ?? b.leadUser.email}${b.leadOrg ? `, ${b.leadOrg.name}${b.leadOrg.cvr ? ` (CVR ${b.leadOrg.cvr})` : ""}` : ""}`;
+    text(`${L("Ledende sælger", "Lead seller")}: ${who}. ${L("Én leverance – linjerne er dokumentation pr. person.", "One delivery – the lines document each person.")}`, 50, 9);
+  }
   y -= 30;
   text(L("Linje", "Line"), 50, 9, bold);
   text(L("Antal", "Qty"), 290, 9, bold);

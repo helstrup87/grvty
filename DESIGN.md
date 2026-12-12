@@ -235,7 +235,7 @@ Grvty er en kurateret markedsplads for vidensarbejde og taler til begge sider: k
 - **Signatur:** **Arbejdet kredser om dig.** (*Work that orbits you.*) Står ved logoet: footer, e-mails, deling på sociale medier og præsentationer.
 - **Hero:** **Vidensarbejde. Handlet direkte.** (*Knowledge work. Traded directly.*) Forsidens overskrift og afslutning. Én fælles knap: *Ansøg om adgang*.
 - **Sælgerens fortælling:** **Én karriere. Mange kredsløb.** (*One career. Many orbits.*) Overskrift for afsnittet "For sælgere". Her bruges ordet *porteføljekarriere*, ikke "konsulenttimer".
-- **Forsidens atom (`TaskAtom`):** to baner af stjernelys (mærkets ellipse, drejet ±24°) kredser om opgaven, som er en lille kerne med en blød glorie. Banerne er kun en svag glød; stjernerne tegner dem, som i `BrandOrbit`. Etiketterne Køber, Sælger og Opgaven vises kun fra 1024 px. Kun på forsiden.
+- **Forsidens atom (`PlatformAtom`):** to baner af stjernelys (mærkets ellipse, drejet ±24°) kredser om Grvty, platformen i midten, som er en lille kerne med en blød glorie. Banerne er kun en svag glød; stjernerne tegner dem, som i `BrandOrbit`. Etiketterne Køber, Sælger og Grvty vises kun fra 1024 px. Kun på forsiden.
 - Billedsproget er tyngdekraft, baner og kredsløb.
 
 ## Do's and Don'ts

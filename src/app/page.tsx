@@ -7,7 +7,7 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { LiveWeek } from "@/components/landing/live-week";
 import { Reveal } from "@/components/landing/reveal";
 import { FlowOrbit } from "@/components/landing/flow-orbit";
-import { TaskAtom } from "@/components/landing/task-atom";
+import { PlatformAtom } from "@/components/landing/platform-atom";
 
 /** Forsiden følger tegnefladen "Forside: markedsplads" i designmodellen (kurateret markedsplads for vidensarbejde). */
 const copy = {
@@ -26,7 +26,7 @@ const copy = {
     how: "Sådan virker det",
     pilot: "Pilot · kurateret markedsplads",
     roleNote: "Du vælger, om du køber, sælger eller begge dele, når du er optaget.",
-    atom: { task: "Opgaven", buyer: "Køber", seller: "Sælger" },
+    atom: { center: "Grvty", buyer: "Køber", seller: "Sælger" },
     sides: ["To sider.", "Én aftale."],
     sidesText: "Køberen får vidensarbejdet løst. Sælgeren sælger sin viden direkte. Begge ser det samme forløb og de samme tal.",
     buyer: {
@@ -122,7 +122,7 @@ const copy = {
     how: "How it works",
     pilot: "Pilot · curated marketplace",
     roleNote: "You choose whether you buy, sell or both once you are accepted.",
-    atom: { task: "The work", buyer: "Buyer", seller: "Seller" },
+    atom: { center: "Grvty", buyer: "Buyer", seller: "Seller" },
     sides: ["Two sides.", "One agreement."],
     sidesText: "The buyer gets the knowledge work done. The seller sells their expertise directly. Both see the same process and the same numbers.",
     buyer: {
@@ -216,7 +216,7 @@ export default async function Home() {
   const c = copy[locale];
   return (
     <main className="space-stage min-h-screen">
-      <TaskAtom
+      <PlatformAtom
         labels={c.atom}
         className="right-[-20px] top-[10px] w-[880px] max-lg:right-[-320px] max-sm:right-[-250px] max-sm:top-[30px] max-sm:w-[560px] max-sm:opacity-60"
       />

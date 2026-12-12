@@ -5,7 +5,7 @@ import { MARK_GRADIENT } from "@/components/brand-paths";
 import { cn } from "@/components/ui";
 
 /**
- * Forsidens brand-øjeblik for markedspladsen: to baner af stjernelys, der kredser som et atom om opgaven
+ * Forsidens brand-øjeblik for markedspladsen: to baner af stjernelys, der kredser som et atom om Grvty, platformen i midten
  * (designmodellen › Forside: markedsplads). Banerne har mærkets form (ellipse 20 × 11 i 48-boksen) og er
  * drejet ±24°. Stregen er kun en svag glød; det er stjernerne, der tegner banen, som i BrandOrbit.
  * Stjernerne glider langsomt rundt, hver bane i sit tempo, og blinker svagt. Ved prefers-reduced-motion står de stille.
@@ -64,7 +64,7 @@ function Light({ s }: { s: Star }) {
   );
 }
 
-export function TaskAtom({ className, labels }: { className?: string; labels: { task: string; buyer: string; seller: string } }) {
+export function PlatformAtom({ className, labels }: { className?: string; labels: { center: string; buyer: string; seller: string } }) {
   // null indtil klienten kender brugerens indstilling; så undgås et hop fra stillestående til bevægelse.
   const [motion, setMotion] = useState<boolean | null>(null);
   useEffect(() => {
@@ -120,7 +120,7 @@ export function TaskAtom({ className, labels }: { className?: string; labels: { 
       <circle cx={CX} cy={CY} r={0.32} fill="#fff" />
       <g fontSize={0.9} className="max-lg:hidden">
         <text x={CX} y={CY + 2.6} textAnchor="middle" fill="rgb(218 221 240 / 0.6)">
-          {labels.task}
+          {labels.center}
         </text>
         <text x={CX - 19.5} y={CY + 10.6} fill="rgb(168 241 255 / 0.55)">
           {labels.buyer}

@@ -1,18 +1,18 @@
 import { requireUser } from "@/lib/session";
+import { rolesOf } from "@/lib/roles";
 import { ConsultantOverview } from "@/components/dashboard/consultant-overview";
 import { ClientOverview } from "@/components/dashboard/client-overview";
+import { CombinedOverview } from "@/components/dashboard/combined-overview";
 
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ approved?: string }> }) {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ approved?: string; view?: string }> }) {
   const user = await requireUser();
-  const { approved } = await searchParams;
-  const isClient = user.memberships.some((m) => m.organization.type === "CLIENT");
-  if (user.accountType === "CONSULTANT") {
-    return (
-      <div className="space-y-10">
-        <ConsultantOverview user={user} />
-        {isClient && <ClientOverview user={user} approved={Number(approved) || undefined} />}
-      </div>
-    );
+  const { approved, view } = await searchParams;
+  const roles = rolesOf(user);
+  const done = Number(approved) || undefined;
+  // Rollen følger adgang: én konto kan både købe og sælge og får så ét samlet overblik.
+  if (roles.both) {
+    return <CombinedOverview user={user} approved={done} view={view === "buy" || view === "sell" ? view : "all"} />;
   }
-  return <ClientOverview user={user} approved={Number(approved) || undefined} />;
+  if (roles.seller) return <ConsultantOverview user={user} />;
+  return <ClientOverview user={user} approved={done} />;
 }

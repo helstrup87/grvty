@@ -30,8 +30,10 @@ import { NavLink, BottomLink } from "@/components/nav-link";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { MoreSheet } from "@/components/shell/more-sheet";
 import { doSignOut } from "@/lib/signout-action";
+import { rolesOf } from "@/lib/roles";
+import { RoleTag } from "@/components/ds/role-tag";
 
-type Item = { href: string; label: string; icon: ReactNode; badge?: number; match?: string[] };
+type Item = { href: string; label: string; icon: ReactNode; badge?: number; match?: string[]; role?: "buy" | "sell" };
 type Group = { title: string; items: Item[] };
 const I = (C: typeof Home) => <C size={18} strokeWidth={1.7} />;
 
@@ -41,12 +43,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const t = await getTranslations("shell");
   const tc = await getTranslations("common");
   const approved = user.status === "APPROVED";
-  const isConsultant = user.accountType === "CONSULTANT";
+  // Rollen følger adgang: sælger via godkendt profil (eller kontotype), køber via medlemskab af en køberorganisation.
+  const roles = rolesOf(user);
+  const isConsultant = roles.seller;
   const clientMembership = user.memberships.find((m) => m.organization.type === "CLIENT");
-  const isClient = Boolean(clientMembership);
+  const isClient = roles.buyer;
+  const buyerOnly = isClient && !isConsultant;
 
   const steps = approved ? await allNextSteps(user) : { consultant: [], client: [], admin: [], total: 0 };
-  const profile = isConsultant ? await db.consultantProfile.findUnique({ where: { userId: user.id }, select: { status: true } }) : null;
   const activeMine = approved
     ? await db.assignment.count({
         where: { status: { in: ["ACTIVE", "CONTRACTING"] }, team: { some: { userId: user.id, status: { not: "REMOVED" } } } },
@@ -59,11 +63,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     groups.push({
       title: t("groups.start"),
       items: [
-        ...(isConsultant ? [{ href: "/onboarding", label: t("nav.onboarding"), icon: I(Sparkles) }] : []),
+        ...(user.accountType === "CONSULTANT" ? [{ href: "/onboarding", label: t("nav.onboarding"), icon: I(Sparkles) }] : []),
         { href: "/pending", label: t("nav.status"), icon: I(Clock) },
       ],
     });
-  } else if (isClient && !isConsultant) {
+  } else if (buyerOnly) {
     groups.push(
       {
         title: t("groups.work"),
@@ -86,6 +90,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         items: [
           { href: "/organization", label: t("nav.team"), icon: I(Building2) },
           { href: "/messages", label: t("nav.messages"), icon: I(MessageCircle) },
+          { href: "/onboarding", label: t("nav.becomeSeller"), icon: I(Sparkles), match: ["/onboarding", "/profile"] },
         ],
       },
     );
@@ -96,8 +101,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         items: [
           { href: "/dashboard", label: t("nav.overview"), icon: I(Home) },
           { href: "/assignments", label: t("nav.myAssignments"), icon: I(Briefcase), badge: activeMine },
-          { href: "/time", label: t("nav.time"), icon: I(Clock) },
-          ...(isClient ? [{ href: "/approvals", label: t("nav.approvals"), icon: I(CheckCheck), badge: steps.client.length }] : []),
+          { href: "/time", label: t("nav.time"), icon: I(Clock), ...(roles.both ? { role: "sell" as const } : {}) },
+          ...(isClient
+            ? [{ href: "/approvals", label: t("nav.approvals"), icon: I(CheckCheck), badge: steps.client.filter((s) => s.icon !== "match" && s.icon !== "nda").length }]
+            : []),
         ],
       },
       {
@@ -105,6 +112,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         items: [
           { href: "/matches", label: t("nav.matches"), icon: I(Orbit), badge: matchCount },
           { href: "/opportunities", label: t("nav.board"), icon: I(LayoutGrid) },
+          ...(roles.both ? [{ href: "/consultants", label: t("nav.consultants"), icon: I(Users), role: "buy" as const }] : []),
           { href: "/searches", label: t("nav.confidential"), icon: I(Lock) },
         ],
       },
@@ -118,8 +126,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {
         title: t("groups.you"),
         items: [
-          { href: profile?.status === "APPROVED" ? "/profile" : "/onboarding", label: t("nav.profile"), icon: I(UserRound), match: ["/onboarding", "/profile"] },
+          { href: user.profile?.status === "APPROVED" ? "/profile" : "/onboarding", label: t("nav.profile"), icon: I(UserRound), match: ["/onboarding", "/profile"] },
           { href: "/messages", label: t("nav.messages"), icon: I(MessageCircle) },
+          ...(roles.both && clientMembership ? [{ href: "/organization", label: clientMembership.organization.name, icon: I(Building2), role: "buy" as const }] : []),
         ],
       },
     );
@@ -129,14 +138,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   const cta = approved
-    ? { href: "/assignments/new", label: isClient && !isConsultant ? t("newAssignment") : t("bringIn") }
+    ? { href: "/assignments/new", label: buyerOnly ? t("newAssignment") : t("bringIn") }
     : null;
   // Bundbjælken: de fire første punkter med korte etiketter på én linje. Resten ligger i Mere-arket.
   const tabKey: Record<string, string> = {
     "/onboarding": "onboarding",
     "/pending": "status",
     "/dashboard": "overview",
-    "/assignments": isClient && !isConsultant ? "assignments" : "myAssignments",
+    "/assignments": buyerOnly ? "assignments" : "myAssignments",
     "/time": "time",
     "/approvals": "approvals",
     "/matches": "matches",
@@ -168,7 +177,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <div key={g.title} className="flex flex-col gap-0.5">
               <div className="truncate px-3 pb-1.5 text-[11px] font-semibold text-ink-4">{g.title}</div>
               {g.items.map((i) => (
-                <NavLink key={i.href} href={i.href} badge={i.badge} icon={i.icon} match={i.match}>
+                <NavLink
+                  key={i.href}
+                  href={i.href}
+                  badge={i.badge}
+                  icon={i.icon}
+                  match={i.match}
+                  extra={roles.both && i.role ? <RoleTag role={i.role}>{t(i.role === "buy" ? "roleBuy" : "roleSell")}</RoleTag> : undefined}
+                >
                   {i.label}
                 </NavLink>
               ))}
@@ -194,7 +210,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 hint={t("searchHint")}
                 shortcuts={[
                   { label: t("nav.overview"), href: "/dashboard" },
-                  { label: isClient && !isConsultant ? t("nav.assignments") : t("nav.myAssignments"), href: "/assignments" },
+                  { label: buyerOnly ? t("nav.assignments") : t("nav.myAssignments"), href: "/assignments" },
                   ...(cta ? [{ label: cta.label, href: cta.href }] : []),
                   { label: t("nav.messages"), href: "/messages" },
                 ]}
@@ -227,7 +243,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   <div className="truncate text-xs text-ink-4">{user.email}</div>
                 </div>
                 <Link href="/account" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-3">{t("nav.account")}</Link>
-                {isConsultant && <Link href="/organization" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-3">{t("nav.company")}</Link>}
+                {isConsultant && !isClient && <Link href="/organization" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-3">{t("nav.company")}</Link>}
                 <Link href="/notifications" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-3">{t("nav.allNotifications")}</Link>
                 <form action={doSignOut}>
                   <button className="w-full rounded-lg px-3 py-2 text-left text-sm text-ink-3 hover:bg-surface-3 hover:text-ink">{tc("signOut")}</button>

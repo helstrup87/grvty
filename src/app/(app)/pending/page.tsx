@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isSeller } from "@/lib/roles";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/session";
@@ -11,7 +12,7 @@ export default async function PendingPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title={t("pendingTitle")} subtitle={t("pendingBody")} />
-      {user.accountType === "CONSULTANT" && (
+      {(isSeller(user) || user.profile) && (
         <div className="card">
           <p className="text-sm text-ink-3">{t("pendingConsultant")}</p>
           <Link href="/onboarding" className="btn-primary mt-4">{t("startOnboarding")}</Link>

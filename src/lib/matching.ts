@@ -15,7 +15,7 @@ export async function matchableProfiles(excludeUserIds: string[] = []) {
   return db.consultantProfile.findMany({
     where: {
       status: "APPROVED",
-      user: { status: "APPROVED", deletedAt: null, accountType: "CONSULTANT", id: { notIn: excludeUserIds } },
+      user: { status: "APPROVED", deletedAt: null, id: { notIn: excludeUserIds } },
     },
     include: { certifications: true },
     take: 200,

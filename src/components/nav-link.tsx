@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-export function NavLink({ href, children, badge, icon, match }: { href: string; children: ReactNode; badge?: number; icon?: ReactNode; match?: string[] }) {
+export function NavLink({ href, children, badge, icon, match, extra }: { href: string; children: ReactNode; badge?: number; icon?: ReactNode; match?: string[]; extra?: ReactNode }) {
   const path = usePathname();
   const prefixes = [href, ...(match ?? [])];
   const active = prefixes.some((p) => path === p || (p !== "/dashboard" && path.startsWith(p + "/")));
@@ -17,7 +17,8 @@ export function NavLink({ href, children, badge, icon, match }: { href: string; 
     >
       {icon}
       <span className="truncate">{children}</span>
-      {badge ? <span className="ml-auto rounded-full bg-violet px-1.5 text-[11px] font-bold leading-[18px] text-white">{badge}</span> : null}
+      {extra ? <span className="ml-auto flex">{extra}</span> : null}
+      {badge ? <span className={`${extra ? "ml-1.5" : "ml-auto"} rounded-full bg-violet px-1.5 text-[11px] font-bold leading-[18px] text-white`}>{badge}</span> : null}
     </Link>
   );
 }

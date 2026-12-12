@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { isSeller } from "@/lib/roles";
 import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -13,7 +14,7 @@ import { addCertification, approveProfile, removeCertification, unpublishProfile
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ edit?: string; approved?: string }> }) {
   const user = await requireUser();
-  if (user.accountType !== "CONSULTANT") redirect("/dashboard");
+  if (!isSeller(user) && !user.profile) redirect("/onboarding");
   const t = await getTranslations("profile");
   const tc = await getTranslations("common");
   const { edit, approved } = await searchParams;

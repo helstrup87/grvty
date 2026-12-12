@@ -1,10 +1,14 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import type { Membership, OrgRole, Organization, User } from "@prisma/client";
+import type { Membership, OrgRole, Organization, ProfileStatus, User } from "@prisma/client";
 import { auth } from "./auth";
 import { db } from "./db";
 
-export type CurrentUser = User & { memberships: (Membership & { organization: Organization })[] };
+export type CurrentUser = User & {
+  memberships: (Membership & { organization: Organization })[];
+  /** Sælgerprofilen, hvis brugeren har en. Bruges til at afgøre sælgerrollen (src/lib/roles.ts). */
+  profile?: { status: ProfileStatus } | null;
+};
 
 const SESSION_COOKIES = ["__Secure-authjs.session-token", "authjs.session-token"];
 
@@ -23,7 +27,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   if (!session?.user?.id) return null;
   return db.user.findUnique({
     where: { id: session.user.id },
-    include: { memberships: { include: { organization: true } } },
+    include: { memberships: { include: { organization: true } }, profile: { select: { status: true } } },
   });
 }
 

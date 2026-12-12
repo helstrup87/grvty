@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { sellerWhere } from "@/lib/roles";
 import { redirect } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import { db } from "@/lib/db";
@@ -31,13 +32,12 @@ export default async function TeamPage({
   const mySupplierOrgs = user.memberships.filter((m) => m.organization.type === "SUPPLIER");
 
   const addCandidate = sp.add
-    ? await db.user.findFirst({ where: { id: sp.add, accountType: "CONSULTANT", status: "APPROVED" }, include: { profile: true } })
+    ? await db.user.findFirst({ where: { id: sp.add, status: "APPROVED", ...sellerWhere }, include: { profile: true } })
     : null;
   const results =
     manage && sp.q
       ? await db.user.findMany({
           where: {
-            accountType: "CONSULTANT",
             status: "APPROVED",
             profile: { status: "APPROVED", visibility: { not: "ANONYMOUS" } },
             OR: [

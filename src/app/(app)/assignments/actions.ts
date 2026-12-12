@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { isSeller } from "@/lib/roles";
 import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import type { Prisma } from "@prisma/client";
@@ -244,7 +245,7 @@ export async function addTeamMember(formData: FormData) {
     where: { id: consultantId },
     include: { profile: true, memberships: { include: { organization: true } } },
   });
-  if (!consultant || consultant.accountType !== "CONSULTANT" || consultant.status !== "APPROVED") redirect(`/assignments/${id}/team?error=consultant`);
+  if (!consultant || !isSeller(consultant) || consultant.status !== "APPROVED") redirect(`/assignments/${id}/team?error=consultant`);
   const unit = ["HOUR", "DAY", "FIXED"].includes(s(formData, "rateUnit")) ? s(formData, "rateUnit") : "DAY";
   const rate = numOrNull(s(formData, "rate")) ?? Number(unit === "HOUR" ? consultant.profile?.hourlyRate ?? 0 : consultant.profile?.dayRate ?? 0);
   if (!rate || rate <= 0) redirect(`/assignments/${id}/team?error=rate`);

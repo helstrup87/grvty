@@ -1,4 +1,5 @@
 import type { Assignment, Prisma, TeamMember } from "@prisma/client";
+import { isSeller } from "./roles";
 import { notFound } from "next/navigation";
 import { db } from "./db";
 import { type CurrentUser, hasOrgRole } from "./session";
@@ -64,7 +65,7 @@ export async function loadAssignment(id: string, user: CurrentUser) {
   if (isParticipant(user, a)) return { a, access: "participant" as AccessLevel };
   const match = await db.match.findUnique({ where: { assignmentId_consultantUserId: { assignmentId: id, consultantUserId: user.id } } });
   if (match && match.status !== "DECLINED") return { a, access: "candidate" as AccessLevel, match };
-  if (a.visibility === "OPEN" && a.status === "OPEN" && user.accountType === "CONSULTANT" && user.status === "APPROVED")
+  if (a.visibility === "OPEN" && a.status === "OPEN" && isSeller(user) && user.status === "APPROVED")
     return { a, access: "board" as AccessLevel };
   notFound();
 }

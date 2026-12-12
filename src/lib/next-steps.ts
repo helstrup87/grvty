@@ -3,6 +3,7 @@
  * Used by the overview, the navigation badges and the assignment pages.
  */
 import { getTranslations, getLocale } from "next-intl/server";
+import { isBuyer, isSeller } from "./roles";
 import { db } from "./db";
 import type { CurrentUser } from "./session";
 import { requiresStagedDisclosure } from "./matching";
@@ -230,9 +231,9 @@ export async function adminNextSteps(): Promise<NextStep[]> {
 
 /** All next steps for the user across roles (used for the action badge). */
 export async function allNextSteps(user: CurrentUser) {
-  const isClient = user.memberships.some((m) => m.organization.type === "CLIENT");
+  const isClient = isBuyer(user);
   const [c, k, a] = await Promise.all([
-    user.accountType === "CONSULTANT" ? consultantNextSteps(user) : Promise.resolve([]),
+    isSeller(user) ? consultantNextSteps(user) : Promise.resolve([]),
     isClient ? clientNextSteps(user) : Promise.resolve([]),
     user.isAdmin ? adminNextSteps() : Promise.resolve([]),
   ]);

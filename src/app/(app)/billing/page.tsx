@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isSeller } from "@/lib/roles";
 import { getTranslations, getLocale } from "next-intl/server";
 import { ChevronRight, Download } from "lucide-react";
 import { db } from "@/lib/db";
@@ -66,7 +67,7 @@ export default async function BillingOverview() {
       />
       {recent && <Celebrate title={t("payoutCelebrate", { amount: formatMoney(recent.amount, "DKK", locale) })}>{recent.invoiceBasis.assignment.title}</Celebrate>}
 
-      {user.accountType === "CONSULTANT" && (
+      {isSeller(user) && (
         <>
           <Card>
             <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">

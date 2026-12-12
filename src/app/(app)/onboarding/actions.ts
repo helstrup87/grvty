@@ -20,9 +20,8 @@ import { audit } from "@/lib/audit";
 import { notify, platformAdmins } from "@/lib/notify";
 
 async function consultant() {
-  const user = await requireUser({ allowPending: true });
-  if (user.accountType !== "CONSULTANT") redirect("/dashboard");
-  return user;
+  // Alle kan blive sælger: køberkonti starter her via "Bliv også sælger".
+  return requireUser({ allowPending: true });
 }
 
 function aiErrorCode(e: unknown) {

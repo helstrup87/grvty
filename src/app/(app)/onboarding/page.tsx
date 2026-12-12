@@ -20,7 +20,6 @@ type Step = (typeof STEPS)[number];
 
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ step?: string; error?: string }> }) {
   const user = await requireUser({ allowPending: true });
-  if (user.accountType !== "CONSULTANT") redirect("/dashboard");
   if (user.applicationMessage === null) redirect("/welcome");
   const { step: rawStep, error } = await searchParams;
   const step: Step = (STEPS as readonly string[]).includes(rawStep ?? "") ? (rawStep as Step) : "cv";

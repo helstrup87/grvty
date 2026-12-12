@@ -569,6 +569,7 @@ enum PricingModel {
   TIME_AND_MATERIALS
   FIXED_MILESTONES
   ONGOING // løbende med loft: afregnes månedligt, til aftalen opsiges
+  TIMEBANK // timebank (klippekort): fast ramme i timer pr. måned, som ikke kan overskrides. Afregnes månedligt
 }
 
 enum BillingCycle {

@@ -46,7 +46,7 @@ export interface SowContent {
   location: string | null;
   compensation: { type: "CASH" | "HYBRID" | "EQUITY"; cashSharePct: string | null; equityTerms: string | null };
   changes: { number: number; title: string; description: string }[];
-  /** Kun ved prismodel ONGOING: loft i timer pr. måned for hele teamet og opsigelsesvarsel i dage. */
+  /** Kun ved prismodel ONGOING og TIMEBANK: loft/ramme i timer pr. måned for hele teamet og opsigelsesvarsel i dage. */
   ongoing?: { capHoursPerMonth: number | null; noticeDays: number | null };
   /** Teammodel. Mangler feltet, er det "hver for sig". Se src/lib/team-model.ts. */
   team?: { model: "INDIVIDUAL" | "LEAD"; leadUserId: string | null };
@@ -313,17 +313,22 @@ export async function renderSowPdf(opts: {
 
   w.heading(L("6. Pris, estimat og afregning", "6. Price, estimate and billing"));
   w.text(
-    `${L("Prismodel", "Pricing model")}: ${opts.pricingModel === "FIXED_MILESTONES" ? L("Fast pris med milepæle", "Fixed price with milestones") : opts.pricingModel === "ONGOING" ? L("Løbende med loft", "Ongoing with a cap") : L("Tid og materialer", "Time and materials")} · ${L("Afregning", "Billing")}: ${opts.billingCycle === "MILESTONE" ? L("pr. milepæl", "per milestone") : L("månedligt", "monthly")}`,
+    `${L("Prismodel", "Pricing model")}: ${opts.pricingModel === "FIXED_MILESTONES" ? L("Fast pris med milepæle", "Fixed price with milestones") : opts.pricingModel === "ONGOING" ? L("Løbende med loft", "Ongoing with a cap") : opts.pricingModel === "TIMEBANK" ? L("Timebank med fast ramme", "Timebank with a fixed frame") : L("Tid og materialer", "Time and materials")} · ${L("Afregning", "Billing")}: ${opts.billingCycle === "MILESTONE" ? L("pr. milepæl", "per milestone") : L("månedligt", "monthly")}`,
   );
-  if (opts.pricingModel === "ONGOING") {
+  if (opts.pricingModel === "ONGOING" || opts.pricingModel === "TIMEBANK") {
     const o = c.ongoing;
+    const tb = opts.pricingModel === "TIMEBANK";
     w.text(
-      `${L("Loft", "Cap")}: ${o?.capHoursPerMonth != null ? `${formatNumber(o.capHoursPerMonth, opts.locale)} ${L("timer pr. måned for hele teamet", "hours per month for the whole team")}` : "–"} · ${L("Opsigelse", "Notice")}: ${o?.noticeDays != null ? `${o.noticeDays} ${L("dage", "days")}` : "–"}`,
+      `${tb ? L("Ramme", "Frame") : L("Loft", "Cap")}: ${o?.capHoursPerMonth != null ? `${formatNumber(o.capHoursPerMonth, opts.locale)} ${L("timer pr. måned for hele teamet", "hours per month for the whole team")}` : "–"} · ${L("Opsigelse", "Notice")}: ${o?.noticeDays != null ? `${o.noticeDays} ${L("dage", "days")}` : "–"}`,
     );
     w.text(
       L(
-        "Aftalen løber og afregnes månedligt, til en af parterne opsiger den med det anførte varsel. Forbrug ud over loftet kræver en ændringsanmodning.",
-        "The agreement runs and is billed monthly until either party terminates it with the stated notice. Usage above the cap requires a change request.",
+        tb
+          ? "Aftalen løber og afregnes månedligt for registreret tid, til en af parterne opsiger den med det anførte varsel. Der kan ikke registreres tid ud over rammen i en måned; en større ramme kræver en ændringsanmodning, som Kunden godkender. Ubrugte timer overføres ikke og faktureres ikke."
+          : "Aftalen løber og afregnes månedligt, til en af parterne opsiger den med det anførte varsel. Forbrug ud over loftet kræver en ændringsanmodning.",
+        tb
+          ? "The agreement runs and is billed monthly for logged time until either party terminates it with the stated notice. No time can be logged beyond the frame in a month; a larger frame requires a change request approved by the Client. Unused hours do not carry over and are not billed."
+          : "The agreement runs and is billed monthly until either party terminates it with the stated notice. Usage above the cap requires a change request.",
       ),
       { size: 9, color: [0.4, 0.4, 0.5] },
     );

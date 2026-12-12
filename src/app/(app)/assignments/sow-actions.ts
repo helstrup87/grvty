@@ -17,7 +17,7 @@ import { buildSowContent, sowHash, type SowContent, type SowMilestone } from "@/
 import { audit, clientIp, userAgent } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import { dec } from "@/lib/money";
-import { DEFAULT_NOTICE_DAYS, endDateAfterNotice, ongoingTermsOf } from "@/lib/ongoing";
+import { DEFAULT_NOTICE_DAYS, endDateAfterNotice, isMonthlyFrame, ongoingTermsOf } from "@/lib/ongoing";
 import { leadProblem } from "@/lib/team-model";
 
 function s(formData: FormData, k: string) {
@@ -108,9 +108,9 @@ export async function saveSow(formData: FormData) {
       }
     : prev;
   const pm = s(formData, "pricingModel");
-  const pricingModel = pm === "FIXED_MILESTONES" || pm === "ONGOING" ? pm : "TIME_AND_MATERIALS";
+  const pricingModel = pm === "FIXED_MILESTONES" || pm === "ONGOING" || pm === "TIMEBANK" ? pm : "TIME_AND_MATERIALS";
   if (canManage(user, a)) {
-    if (pricingModel === "ONGOING") {
+    if (isMonthlyFrame(pricingModel)) {
       const cap = numOrNull(s(formData, "capHours"));
       const notice = numOrNull(s(formData, "noticeDays"));
       content.ongoing = {
@@ -153,7 +153,7 @@ export async function submitSow(formData: FormData) {
   const content = v.content as unknown as SowContent;
   if (v.pricingModel === "FIXED_MILESTONES" && content.milestones.length === 0) redirect(`/assignments/${id}/sow?error=milestones`);
   if (content.team?.model === "LEAD" && leadProblem({ model: "LEAD", leadUserId: content.team.leadUserId }, content.parties.consultants)) redirect(`/assignments/${id}/sow?error=lead`);
-  if (v.pricingModel === "ONGOING" && (!content.ongoing?.capHoursPerMonth || content.ongoing.noticeDays == null)) redirect(`/assignments/${id}/sow?error=ongoing`);
+  if (isMonthlyFrame(v.pricingModel) && (!content.ongoing?.capHoursPerMonth || content.ongoing.noticeDays == null)) redirect(`/assignments/${id}/sow?error=ongoing`);
   const hash = sowHash(v);
   await db.sowVersion.update({ where: { id: v.id }, data: { status: "PENDING_APPROVAL", contentHash: hash } });
   await audit(user.id, "sow.submitted", "SowVersion", v.id, { hash });
@@ -305,8 +305,8 @@ export async function createChangeRequest(formData: FormData) {
     },
     changes: [...prev.changes, { number, title, description }],
   };
-  // Løbende aftale: ændringen i timer flytter loftet pr. måned i stedet for estimatet.
-  if (approved.pricingModel === "ONGOING" && prev.ongoing) {
+  // Løbende aftale og timebank: ændringen i timer flytter loftet/rammen pr. måned i stedet for estimatet.
+  if (isMonthlyFrame(approved.pricingModel) && prev.ongoing) {
     content.estimate = prev.estimate;
     const cap = prev.ongoing.capHoursPerMonth;
     content.ongoing = { ...prev.ongoing, capHoursPerMonth: cap != null && deltaQuantity ? Math.max(1, cap + deltaQuantity) : cap };

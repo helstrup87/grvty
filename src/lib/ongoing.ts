@@ -3,6 +3,10 @@
  * Aftalen afregnes månedligt, til den opsiges. SoW'en fastsætter et loft i timer pr. måned for hele teamet
  * og et opsigelsesvarsel i dage. Loftet er en advarsel, ikke en spærring: tid over loftet kan registreres,
  * men både sælger og køber ser, at loftet er nået, og større forbrug kræver en ændringsanmodning.
+ *
+ * Timebank (afregningsform 3) er et klippekort: samme vilkår, men rammen er hård. Tid ud over rammen
+ * kan ikke registreres; en større ramme kræver en ændringsanmodning, som køberen godkender.
+ * Der faktureres månedligt for registreret tid, som ved løbende. Ingen forudbetaling.
  */
 import type { RateUnit } from "@prisma/client";
 import { db } from "./db";
@@ -16,11 +20,26 @@ export interface OngoingTerms {
   noticeDays: number | null;
 }
 
-/** Vilkårene fra SoW-indholdet, eller null hvis prismodellen ikke er løbende. */
-export function ongoingTermsOf(v: { pricingModel: string; content: unknown } | null | undefined): OngoingTerms | null {
-  if (!v || v.pricingModel !== "ONGOING") return null;
+/** Prismodeller med en månedlig ramme i timer og opsigelse: løbende med loft og timebank. */
+export function isMonthlyFrame(pricingModel: string | null | undefined): pricingModel is "ONGOING" | "TIMEBANK" {
+  return pricingModel === "ONGOING" || pricingModel === "TIMEBANK";
+}
+
+/** Vilkårene fra SoW-indholdet, eller null hvis prismodellen ikke har en månedlig ramme. `hard` er sand for timebank. */
+export function ongoingTermsOf(v: { pricingModel: string; content: unknown } | null | undefined): (OngoingTerms & { hard: boolean }) | null {
+  if (!v || !isMonthlyFrame(v.pricingModel)) return null;
   const o = (v.content as { ongoing?: Partial<OngoingTerms> } | null)?.ongoing;
-  return { capHoursPerMonth: o?.capHoursPerMonth ?? null, noticeDays: o?.noticeDays ?? null };
+  return { capHoursPerMonth: o?.capHoursPerMonth ?? null, noticeDays: o?.noticeDays ?? null, hard: v.pricingModel === "TIMEBANK" };
+}
+
+/** Timer tilbage af rammen (aldrig negativ). */
+export function remainingHours(used: number, cap: number) {
+  return Math.max(0, Math.round((cap - used) * 100) / 100);
+}
+
+/** Om en ny registrering kan være i en hård ramme. Små afrundingsfejl tolereres. */
+export function fitsFrame(used: number, adding: number, cap: number) {
+  return used + adding <= cap + 1e-9;
 }
 
 export function toHours(quantity: number, unit: RateUnit | string) {

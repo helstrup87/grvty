@@ -3,7 +3,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { approvedSowVersion, canApproveForClient, loadAssignment } from "@/lib/assignments";
-import { monthUsageHours, ongoingTermsOf } from "@/lib/ongoing";
+import { monthUsageHours, ongoingTermsOf, remainingHours } from "@/lib/ongoing";
 import { OngoingUsage } from "@/components/ongoing-usage";
 import { formatMoney, formatNumber, dec } from "@/lib/money";
 import { Badge, Card, Empty, Notice, cn } from "@/components/ui";
@@ -20,9 +20,9 @@ type Status = keyof typeof tones;
 const weekStatusOf = (list: Status[]): Status =>
   (["REJECTED", "DRAFT", "SUBMITTED"] as const).find((s) => list.includes(s)) ?? "APPROVED";
 
-export default async function AssignmentTimePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; over?: string }> }) {
+export default async function AssignmentTimePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; over?: string; full?: string; left?: string }> }) {
   const { id } = await params;
-  const { error, over } = await searchParams;
+  const { error, over, full, left } = await searchParams;
   const user = await requireUser();
   const { a, access } = await loadAssignment(id, user);
   if (access !== "participant") redirect(`/assignments/${id}`);
@@ -52,11 +52,28 @@ export default async function AssignmentTimePage({ params, searchParams }: { par
     `${d.toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" }).replace(".", "").slice(0, 3)} ${d.getUTCDate()}.`;
   return (
     <div className="space-y-6">
-      {error && <Notice tone="pink">{t(`errors.${["team", "fixed", "quantity", "ended"].includes(error) ? error : "forbidden"}`)}</Notice>}
+      {error === "frame" ? (
+        <Notice tone="pink">{Number(left) > 0 ? t("frameError", { left: formatNumber(Number(left), locale) }) : t("frameUsedUp")}</Notice>
+      ) : error ? (
+        <Notice tone="pink">{t(`errors.${["team", "fixed", "quantity", "ended"].includes(error) ? error : "forbidden"}`)}</Notice>
+      ) : null}
       {over && <Notice tone="amber">{t("overCap")}</Notice>}
+      {full && <Notice tone="amber">{t("frameFull")}</Notice>}
       {terms?.capHoursPerMonth && (
-        <Card title={ts("ongoing.title")}>
-          <OngoingUsage usage={usage} cap={terms.capHoursPerMonth} locale={locale} labels={{ usage: ts("ongoing.usage"), hours: ts("ongoing.hours"), over: ts("ongoing.over") }} />
+        <Card title={terms.hard ? ts("timebank.title") : ts("ongoing.title")}>
+          <OngoingUsage
+            usage={usage}
+            cap={terms.capHoursPerMonth}
+            locale={locale}
+            hard={terms.hard}
+            labels={{
+              usage: ts("ongoing.usage"),
+              hours: ts("ongoing.hours"),
+              over: ts("ongoing.over"),
+              left: ts("timebank.left", { n: formatNumber(remainingHours(usage, terms.capHoursPerMonth), locale) }),
+              full: ts("timebank.full"),
+            }}
+          />
           {a.endsAt && <p className="mt-3 text-xs text-ink-3">{t("endsOn", { date: a.endsAt.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) })}</p>}
         </Card>
       )}

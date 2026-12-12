@@ -1,0 +1,1 @@
+ALTER TYPE "PricingModel" ADD VALUE 'TIMEBANK';

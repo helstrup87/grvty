@@ -8,7 +8,7 @@ import { audit } from "@/lib/audit";
 import { decideWeekCore } from "@/lib/approvals";
 import { notify } from "@/lib/notify";
 import { dec } from "@/lib/money";
-import { monthUsageHours, ongoingTermsOf, toHours } from "@/lib/ongoing";
+import { fitsFrame, monthUsageHours, ongoingTermsOf, remainingHours, toHours } from "@/lib/ongoing";
 
 function s(formData: FormData, k: string) {
   return String(formData.get(k) ?? "").trim();
@@ -39,8 +39,14 @@ export async function logTime(formData: FormData) {
   // Opsagt løbende aftale: tid efter slutdatoen kan ikke registreres.
   if (tm.assignment.endsAt && date > tm.assignment.endsAt) redirect(`${ret}${ret.includes("?") ? "&" : "?"}error=ended`);
   const sowVersion = await db.sowVersion.findFirst({ where: { sow: { assignmentId }, status: "APPROVED" }, select: { pricingModel: true, content: true } });
-  const cap = ongoingTermsOf(sowVersion)?.capHoursPerMonth ?? null;
+  const terms = ongoingTermsOf(sowVersion);
+  const cap = terms?.capHoursPerMonth ?? null;
   const before = cap ? await monthUsageHours(assignmentId, date) : 0;
+  const adding = toHours(quantity, tm.rateUnit);
+  // Timebank: rammen er hård. Tid ud over rammen kan ikke registreres.
+  if (cap && terms?.hard && !fitsFrame(before, adding, cap)) {
+    redirect(`${ret}${ret.includes("?") ? "&" : "?"}error=frame&left=${remainingHours(before, cap)}`);
+  }
   await db.timeEntry.create({
     data: {
       assignmentId,
@@ -52,9 +58,24 @@ export async function logTime(formData: FormData) {
       description: s(formData, "description").slice(0, 500) || null,
     },
   });
+  // Timebank: den registrering, der bruger rammen helt, giver besked til alle parter.
+  if (cap && terms?.hard) {
+    const after = before + adding;
+    if (!fitsFrame(after, 0.01, cap)) {
+      const a = await db.assignment.findUniqueOrThrow({ where: { id: assignmentId }, include: { team: true } });
+      const month = date.toISOString().slice(0, 7);
+      await audit(user.id, "time.frame_used", "Assignment", assignmentId, { month, cap, hours: after });
+      await notify(await assignmentAudience(a, { originator: false }), "time.frame_used", {
+        da: { title: `Timebanken er brugt på ${a.reference}`, body: `Alle ${cap.toLocaleString("da-DK")} timer i ${month} er registreret. Flere timer kræver en ændringsanmodning, som køberen godkender.` },
+        en: { title: `The timebank is used up on ${a.reference}`, body: `All ${cap.toLocaleString("en-GB")} hours in ${month} are logged. More hours require a change request approved by the buyer.` },
+      }, `/assignments/${assignmentId}/time`);
+      redirect(`${ret}${ret.includes("?") ? "&" : "?"}full=1`);
+    }
+    redirect(ret);
+  }
   // Løbende med loft: advarsel, ikke spærring. Første registrering, der krydser loftet i måneden, giver besked til alle parter.
   if (cap) {
-    const after = before + toHours(quantity, tm.rateUnit);
+    const after = before + adding;
     if (after > cap) {
       if (before <= cap) {
         const a = await db.assignment.findUniqueOrThrow({ where: { id: assignmentId }, include: { team: true } });

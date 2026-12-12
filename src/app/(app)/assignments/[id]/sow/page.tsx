@@ -4,7 +4,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { approvedSowVersion, canApproveForClient, canManage, currentSowVersion, isTeamMember, loadAssignment } from "@/lib/assignments";
-import { DEFAULT_NOTICE_DAYS, monthUsageHours, ongoingTermsOf } from "@/lib/ongoing";
+import { DEFAULT_NOTICE_DAYS, isMonthlyFrame, monthUsageHours, ongoingTermsOf, remainingHours } from "@/lib/ongoing";
 import { teamTermsOf } from "@/lib/team-model";
 import { sowTexts, type SowContent } from "@/lib/sow";
 import { formatMoney, formatNumber, formatPct } from "@/lib/money";
@@ -63,15 +63,27 @@ export default async function SowPage({
       <Notice tone="amber">{tx.disclaimer}</Notice>
 
       {terms && (
-        <Card title={t("ongoing.title")}>
+        <Card title={terms.hard ? t("timebank.title") : t("ongoing.title")}>
           <div className="grid gap-4 text-sm sm:grid-cols-[1fr_auto] sm:items-end">
             <div>
               <p className="text-ink-3">
-                {t("ongoing.terms", { cap: formatNumber(terms.capHoursPerMonth ?? 0, locale), days: terms.noticeDays ?? DEFAULT_NOTICE_DAYS })}
+                {t(terms.hard ? "timebank.terms" : "ongoing.terms", { cap: formatNumber(terms.capHoursPerMonth ?? 0, locale), days: terms.noticeDays ?? DEFAULT_NOTICE_DAYS })}
               </p>
               {terms.capHoursPerMonth ? (
                 <div className="mt-3">
-                  <OngoingUsage usage={usage} cap={terms.capHoursPerMonth} locale={locale} labels={{ usage: t("ongoing.usage"), hours: t("ongoing.hours"), over: t("ongoing.over") }} />
+                  <OngoingUsage
+                    usage={usage}
+                    cap={terms.capHoursPerMonth}
+                    locale={locale}
+                    hard={terms.hard}
+                    labels={{
+                      usage: t("ongoing.usage"),
+                      hours: t("ongoing.hours"),
+                      over: t("ongoing.over"),
+                      left: t("timebank.left", { n: formatNumber(remainingHours(usage, terms.capHoursPerMonth), locale) }),
+                      full: t("timebank.full"),
+                    }}
+                  />
                 </div>
               ) : null}
               {a.noticeGivenAt && a.endsAt && (
@@ -160,6 +172,7 @@ export default async function SowPage({
                       <option value="TIME_AND_MATERIALS">{t("pricing.TIME_AND_MATERIALS")}</option>
                       <option value="FIXED_MILESTONES">{t("pricing.FIXED_MILESTONES")}</option>
                       <option value="ONGOING">{t("pricing.ONGOING")}</option>
+                      <option value="TIMEBANK">{t("pricing.TIMEBANK")}</option>
                     </select>
                   </div>
                   {content.parties.consultants.length > 1 && (
@@ -288,9 +301,9 @@ export default async function SowPage({
                 <div>
                   <h3 className="label">{t("commercial")}</h3>
                   <p>{t(`pricing.${v.pricingModel}`)} · {t(`billing.${v.billingCycle}`)}</p>
-                  {v.pricingModel === "ONGOING" && (
+                  {isMonthlyFrame(v.pricingModel) && (
                     <p>
-                      {t("ongoing.terms", {
+                      {t(v.pricingModel === "TIMEBANK" ? "timebank.terms" : "ongoing.terms", {
                         cap: content.ongoing?.capHoursPerMonth != null ? formatNumber(content.ongoing.capHoursPerMonth, locale) : "–",
                         days: content.ongoing?.noticeDays ?? "–",
                       })}

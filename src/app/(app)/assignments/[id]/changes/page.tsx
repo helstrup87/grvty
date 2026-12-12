@@ -1,3 +1,4 @@
+import { isMonthlyFrame } from "@/lib/ongoing";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
@@ -20,7 +21,7 @@ export default async function ChangesPage({ params, searchParams }: { params: Pr
   const t = await getTranslations("changes");
   const locale = await getLocale();
   const crs = await db.changeRequest.findMany({ where: { assignmentId: id }, include: { createdBy: true }, orderBy: { number: "desc" } });
-  const ongoing = approvedSowVersion(a)?.pricingModel === "ONGOING";
+  const ongoing = isMonthlyFrame(approvedSowVersion(a)?.pricingModel);
   const canCreate = (canManage(user, a) || isTeamMember(user, a, true)) && Boolean(approvedSowVersion(a)) && a.status === "ACTIVE";
   return (
     <div className="space-y-6">

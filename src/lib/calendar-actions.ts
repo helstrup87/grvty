@@ -3,12 +3,13 @@
  * Ret kalenderen, hvor man ser den (Overblik): én dag, en periode som ikke tilgængelig,
  * gør en dag fast i ugen, og ugens tjek. Pris, kontrakt og synlighed ændres kun under Profil › Vilkår.
  */
+import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import type { ConsultantProfile } from "@prisma/client";
 import { auth } from "./auth";
 import { db } from "./db";
 import { weekPattern, withSources, WEEKDAYS, DAY_ROLES, type DayRole } from "./profile";
-import { isCalendarRole, type CalendarRole } from "./calendar";
+import { isCalendarRole, calendarFeedUrl, type CalendarRole } from "./calendar";
 
 type Result = { ok: true } | { ok: false; error: "auth" | "date" | "role" | "range" };
 
@@ -116,4 +117,15 @@ export async function setWeekCheck(on: boolean): Promise<Result> {
   await db.consultantProfile.update({ where: { userId: p.userId }, data: { weekCheck: Boolean(on) } });
   revalidatePath("/dashboard");
   return { ok: true };
+}
+
+/** Kalender-abonnement: lav et link (eller et nyt, så det gamle holder op med at virke) eller stop det. */
+export async function setCalendarFeed(mode: "create" | "rotate" | "stop"): Promise<{ ok: true; url: string | null } | { ok: false; error: "auth" }> {
+  const p = await profileFor();
+  if (!p) return { ok: false, error: "auth" };
+  if (mode === "create" && p.calendarFeedToken) return { ok: true, url: calendarFeedUrl(p.calendarFeedToken) };
+  const token = mode === "stop" ? null : crypto.randomBytes(24).toString("base64url");
+  await db.consultantProfile.update({ where: { userId: p.userId }, data: { calendarFeedToken: token } });
+  revalidatePath("/dashboard");
+  return { ok: true, url: token ? calendarFeedUrl(token) : null };
 }

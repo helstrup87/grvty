@@ -4,7 +4,7 @@ import { ArrowRight, ChevronRight, Coins } from "lucide-react";
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/session";
 import { consultantNextSteps, weekLabel } from "@/lib/next-steps";
-import { consultantCalendar, daysSince, weekCheckDue } from "@/lib/calendar";
+import { calendarFeedUrl, consultantCalendar, daysSince, weekCheckDue } from "@/lib/calendar";
 import { lifecycleFor } from "@/lib/lifecycle-data";
 import { weekPattern, WEEKDAYS } from "@/lib/profile";
 import { dec, formatMoney } from "@/lib/money";
@@ -59,6 +59,7 @@ export async function ConsultantOverview({ user, day }: { user: CurrentUser; day
     confirmedDays: daysSince(profile?.calendarConfirmedAt ?? null),
     weekCheck: profile?.weekCheck ?? true,
     hasClients: team.some((x) => x.assignment.status === "ACTIVE"),
+    feedUrl: profile?.calendarFeedToken ? calendarFeedUrl(profile.calendarFeedToken) : null,
   };
   const check = profile?.status === "APPROVED" && profile.weekCheck && weekCheckDue(profile.calendarConfirmedAt) && calendar[1] ? (await editorWeeks([calendar[1]]))[0] : null;
 

@@ -43,6 +43,7 @@ export interface CalendarEditProps {
   confirmedDays: number | null;
   weekCheck: boolean;
   hasClients: boolean;
+  feedUrl: string | null;
 }
 
 /** Signature: the 4-week calendar of day tiles (DESIGN.md › Components). Dagene trykkes på og rettes direkte. */

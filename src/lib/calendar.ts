@@ -6,6 +6,7 @@
  * både mønsteret og de utilgængelige måneder.
  */
 import { db } from "./db";
+import { env } from "./env";
 import { weekStart } from "./billing";
 import { weekPattern, WEEKDAYS, DAY_ROLES, type DayRole } from "./profile";
 
@@ -140,4 +141,9 @@ export function daysSince(d: Date | null, now = new Date()): number | null {
   const a = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   const b = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   return Math.max(0, Math.round((b - a) / 86400000));
+}
+
+/** Adressen, kalenderprogrammer abonnerer på. */
+export function calendarFeedUrl(token: string) {
+  return `${env.appUrl}/api/calendar/${token}.ics`;
 }

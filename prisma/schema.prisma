@@ -293,6 +293,8 @@ model ConsultantProfile {
   // Ugens tjek: hvornår sælgeren sidst bekræftede næste uge, og om tjekket vises
   calendarConfirmedAt DateTime?
   weekCheck           Boolean   @default(true)
+  // Hemmeligt token til kalender-abonnementet (/api/calendar/<token>). Nyt token = gammelt link virker ikke mere.
+  calendarFeedToken   String?   @unique
 
   cvFileId String?
 

@@ -8,7 +8,8 @@ import {
   useTransition,
 } from "react";
 import { useTranslations } from "next-intl";
-import { Undo2, X } from "lucide-react";
+import { CalendarPlus, Undo2, X } from "lucide-react";
+import { CalendarSubscribe } from "./calendar-subscribe";
 import { cn } from "@/components/ui";
 import type { CalendarRole, DayKind } from "@/lib/calendar";
 import type { DayRole } from "@/lib/profile";
@@ -81,6 +82,7 @@ export function CalendarEditor({
   confirmedDays,
   weekCheck,
   hasClients,
+  feedUrl,
 }: {
   weeks: EditorWeek[];
   variant: "grid" | "strip";
@@ -89,6 +91,7 @@ export function CalendarEditor({
   confirmedDays: number | null;
   weekCheck: boolean;
   hasClients: boolean;
+  feedUrl: string | null;
 }) {
   const t = useTranslations("ds");
   const [open, setOpen] = useState<string | null>(
@@ -97,6 +100,7 @@ export function CalendarEditor({
       : null,
   );
   const [undo, setUndo] = useState<Undo | null>(null);
+  const [subscribe, setSubscribe] = useState(false);
   const [picked, setPicked] = useState<Record<string, CalendarRole>>({});
   const [error, setError] = useState(false);
   const [rangeTo, setRangeTo] = useState("");
@@ -380,6 +384,16 @@ export function CalendarEditor({
             ? t("calEdit.confirmedToday")
             : t("calEdit.confirmedAgo", { n: confirmedDays })}
       </span>
+      <span className="max-sm:hidden">·</span>
+      <button
+        type="button"
+        onClick={() => setSubscribe((v) => !v)}
+        aria-expanded={subscribe}
+        className="inline-flex items-center gap-1 font-semibold text-lilac hover:underline"
+      >
+        <CalendarPlus size={13} strokeWidth={1.7} />
+        {feedUrl ? t("calFeed.subscribed") : t("calFeed.open")}
+      </button>
       {!weekCheck && (
         <>
           <span>·</span>
@@ -438,6 +452,12 @@ export function CalendarEditor({
         </div>
         {panel && <div className="mt-3">{panel}</div>}
         {footer}
+        {subscribe && (
+          <CalendarSubscribe
+            feedUrl={feedUrl}
+            onClose={() => setSubscribe(false)}
+          />
+        )}
       </div>
     );
   }
@@ -469,6 +489,12 @@ export function CalendarEditor({
         ))}
       </div>
       {footer}
+      {subscribe && (
+        <CalendarSubscribe
+          feedUrl={feedUrl}
+          onClose={() => setSubscribe(false)}
+        />
+      )}
     </div>
   );
 }

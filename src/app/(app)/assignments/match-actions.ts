@@ -7,11 +7,22 @@ import { assignmentAudience, canManage, loadAssignment } from "@/lib/assignments
 import { matchableProfiles, needText, rankProfiles, requiresStagedDisclosure } from "@/lib/matching";
 import { AiRefusalError, AiUnavailableError } from "@/lib/ai";
 import { ensureThread } from "@/lib/threads";
+import { CLIENT_DECLINE_REASONS, CONSULTANT_DECLINE_REASONS } from "@/lib/match-fit";
 import { audit } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 
 function s(formData: FormData, k: string) {
   return String(formData.get(k) ?? "").trim();
+}
+
+const reason = (v: string, list: readonly string[]) => (list.includes(v) ? v : "OTHER");
+
+/** Status ud fra hvem der har sagt ja: bruges, når et nej fortrydes. */
+function statusFrom(m: { consultantInterestedAt: Date | null; clientInterestedAt: Date | null }) {
+  if (m.consultantInterestedAt && m.clientInterestedAt) return "MUTUAL" as const;
+  if (m.consultantInterestedAt) return "CONSULTANT_INTERESTED" as const;
+  if (m.clientInterestedAt) return "CLIENT_INTERESTED" as const;
+  return "SUGGESTED" as const;
 }
 
 export async function runAssignmentMatching(formData: FormData) {
@@ -76,7 +87,10 @@ export async function clientRespond(formData: FormData) {
     : m.search?.ownerId === user.id;
   if (!allowed) redirect(`${back}?error=forbidden`);
   if (s(formData, "response") === "DECLINE") {
-    await db.match.update({ where: { id: m.id }, data: { status: "DECLINED", declinedAt: new Date() } });
+    await db.match.update({
+      where: { id: m.id },
+      data: { status: "DECLINED", declinedAt: new Date(), declinedBy: "CLIENT", declineReason: reason(s(formData, "reason"), CLIENT_DECLINE_REASONS) },
+    });
   } else {
     const mutual = m.status === "CONSULTANT_INTERESTED";
     await db.match.update({
@@ -113,7 +127,10 @@ export async function consultantRespond(formData: FormData) {
     if (!match) redirect("/matches");
   }
   if (decline) {
-    await db.match.update({ where: { id: match.id }, data: { status: "DECLINED", declinedAt: new Date() } });
+    await db.match.update({
+      where: { id: match.id },
+      data: { status: "DECLINED", declinedAt: new Date(), declinedBy: "CONSULTANT", declineReason: reason(s(formData, "reason"), CONSULTANT_DECLINE_REASONS) },
+    });
   } else {
     const mutual = match.status === "CLIENT_INTERESTED";
     await db.match.update({
@@ -129,7 +146,24 @@ export async function consultantRespond(formData: FormData) {
     if (mutual) await maybeReveal(match.id);
   }
   await audit(user.id, "match.consultant_response", "Match", match.id, { decline });
-  redirect(assignmentId ? `/assignments/${assignmentId}` : "/matches");
+  const back = s(formData, "back");
+  redirect(back.startsWith("/") ? back : assignmentId ? `/assignments/${assignmentId}` : "/matches");
+}
+
+/** Fortryd et nej. Kun den, der sagde nej, kan fortryde, og kun så længe matchet stadig er afvist. */
+export async function undoDecline(formData: FormData) {
+  const user = await requireUser();
+  const m = await db.match.findUniqueOrThrow({ where: { id: s(formData, "matchId") }, include: { assignment: true, search: true } });
+  const isConsultant = m.consultantUserId === user.id;
+  const isClient = m.assignment
+    ? Boolean(m.assignment.clientOrgId ? hasOrgRole(user, m.assignment.clientOrgId, "MANAGER") : m.assignment.createdById === user.id) || user.isAdmin
+    : m.search?.ownerId === user.id;
+  const back = isConsultant ? "/matches?tab=declined" : m.assignmentId ? `/assignments/${m.assignmentId}/matches` : `/searches/${m.searchId}`;
+  const mine = (isConsultant && m.declinedBy === "CONSULTANT") || (isClient && m.declinedBy === "CLIENT");
+  if (m.status !== "DECLINED" || !mine) redirect(back);
+  await db.match.update({ where: { id: m.id }, data: { status: statusFrom(m), declinedAt: null, declinedBy: null, declineReason: null } });
+  await audit(user.id, "match.decline_undone", "Match", m.id);
+  redirect(back);
 }
 
 /** Either side accepts the standard NDA / confidentiality terms for a mutual match. */

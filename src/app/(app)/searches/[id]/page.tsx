@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
+import { byScore, matchConsultantInclude } from "@/lib/matching";
 import { requireUser } from "@/lib/session";
 import { Badge, Card, Empty, Notice, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
@@ -15,7 +16,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
   const tm = await getTranslations("matches");
   const search = await db.confidentialSearch.findFirst({
     where: { id, ownerId: user.id },
-    include: { matches: { where: { status: { not: "DECLINED" } }, include: { consultant: { include: { profile: true } } }, orderBy: { score: "desc" } } },
+    include: { matches: { where: { status: { not: "DECLINED" } }, include: matchConsultantInclude() } },
   });
   if (!search) notFound();
   return (
@@ -55,7 +56,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
           <Empty>{t("noMatches")}</Empty>
         ) : (
           <div className="grid gap-3">
-            {search.matches.map((m) => <ClientMatchCard key={m.id} match={m} confidential canAct />)}
+            {[...search.matches].sort(byScore).map((m) => <ClientMatchCard key={m.id} match={m} need={{ capabilities: search.capabilities }} confidential canAct />)}
           </div>
         )}
         <p className="mt-4 text-xs text-ink-4">{t("disclaimer")}</p>

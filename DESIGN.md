@@ -231,6 +231,12 @@ Afrundede, bløde former som ringen. Knapper, piller og segmenter er helt runde 
   - **Erfaring (`RoleTimeline`):** tidslinje med violet prik for bekræftet og stiplet ring for AI-forslag. Ret folder formularen ud på stedet (`details`). Cases har cyan mærke. Ét AI-spørgsmål ad gangen ("Gør rollen stærkere") under den nyeste rolle uden resultat.
   - **Kompetencer (`SkillEditor`):** chips; stjerne = top 5 (udfyldt violet-gradient), kryds fjerner. Forslag står stiplede; tryk bekræfter, kryds afviser, "Bekræft alle". Gemmer med det samme.
   - **Godkend:** tjekliste med grønne flueben og gule ringe med "Ret". Knappen er deaktiveret med en forklaring, til alt er på plads.
+- **Matchkortet (`ClientMatchCard`, `src/components/match/`):** køberens kandidat og sælgerens mulighed bygger på de samme dele.
+  - **Pasform (`FitGrid`):** fire felter: Kompetencer, Tid, Pris, Start. Hvert felt har ikon og farve (success = passer, warning = delvist, danger = passer ikke) og en kort tekst med tallene. Beregnes ud fra data (`lib/match-fit.ts`), ikke af AI. Opgavens dagsbudget er budget delt med anslåede dage; behovet pr. uge er dage delt med uger.
+  - **Ugen (`WeekFit`):** konsulentens fem dagsfelter i opgavens startuge, med kalenderens undtagelser, og noten "opgaven kræver N dage".
+  - **Køber:** score-ring (stiplet "Ingen" uden score), pasform, ugen, bedste resultat (en case først) og én statuslinje. Kandidaterne grupperes efter næste skridt: Vil gerne (cyan kant, primærknap "Sig ja · gensidig interesse"), Foreslået, Venter på konsulenten, Gensidig. "Hvorfor" folder AI's begrundelse ud.
+  - **Sælger:** faner Nye, Venter på køberen, Gensidige, Sagt nej tak. Fakta i fem felter (Tid, Varighed, Start, Sted, Budget farvet mod egen pris), din uge, "Hvorfor du er matchet", "Jeg er interesseret" og "Ikke nu". Sidepanel med næste skridt for CV'et og kalenderen.
+  - **Sig nej tak:** folder ud på stedet med grunde som chips (radioknapper). Grunden vises aldrig for den anden part. Et nej kan fortrydes af den, der sagde det, under "Sagt nej tak".
 - **Score-ring:** cirkel med cyan bue efter score (0–100) og tallet i midten.
 - **Budgetbar:** 6–8 px gradientbar med tekst under: "30 % af budget · 29 % af tiden gået · På sporet".
 - **Piller:** neutral, violet (info/AI), cyan (match/nyt), success, warning. Tekst i almindelige bogstaver.

@@ -102,3 +102,30 @@ export function needText(a: {
 export function requiresStagedDisclosure(opts: { confidential: boolean; profileVisibility: string | null | undefined }) {
   return opts.confidential || opts.profileVisibility === "ANONYMOUS";
 }
+
+/** Det, et matchkort skal bruge om konsulenten: bekræftede roller og kommende kalenderundtagelser. */
+export function matchConsultantInclude() {
+  return {
+    consultant: {
+      include: {
+        profile: {
+          include: {
+            experiences: { where: { confirmed: true } },
+            calendarExceptions: { where: { date: { gte: new Date(Date.now() - 7 * 86400000) } } },
+          },
+        },
+      },
+    },
+  } as const;
+}
+
+/** Gruppen, et match står i for køberen: efter hvad der er næste skridt. */
+export const CLIENT_GROUPS = ["wants", "suggested", "yours", "mutual"] as const;
+export function clientGroup(status: string): (typeof CLIENT_GROUPS)[number] | null {
+  return status === "CONSULTANT_INTERESTED" ? "wants" : status === "SUGGESTED" ? "suggested" : status === "CLIENT_INTERESTED" ? "yours" : status === "MUTUAL" ? "mutual" : null;
+}
+
+/** Score faldende, kandidater uden score sidst. */
+export function byScore<T extends { score: number | null; createdAt: Date }>(a: T, b: T) {
+  return (b.score ?? -1) - (a.score ?? -1) || a.createdAt.getTime() - b.createdAt.getTime();
+}

@@ -531,6 +531,9 @@ model Match {
   consultantInterestedAt DateTime?
   clientInterestedAt     DateTime?
   declinedAt             DateTime?
+  // Hvem der sagde nej (CLIENT | CONSULTANT) og hvorfor. Grunden deles ikke med den anden side.
+  declinedBy             String?
+  declineReason          String?
 
   // Staged disclosure (confidential search / anonymous profiles)
   ndaClientAcceptedAt     DateTime?

@@ -55,16 +55,8 @@ export default async function AssignmentLayout({ children, params }: { children:
   const running = a.status === "ACTIVE" || a.status === "COMPLETED";
   const items: TabItem[] = [
     { href: base, label: tf("tabs.overview"), match: [`${base}/scoping`, `${base}/feedback`] },
-    {
-      href: a.team.some((m) => m.status !== "REMOVED") ? `${base}/team` : `${base}/matches`,
-      label: tf("tabs.team"),
-      badge: flow.badges.team,
-      match: [`${base}/team`, `${base}/matches`],
-      sub: [
-        { href: `${base}/team`, label: t("tabs.team") },
-        { href: `${base}/matches`, label: t("tabs.matches"), badge: flow.badges.team },
-      ],
-    },
+    { href: `${base}/matches`, label: tf("tabs.candidates"), badge: flow.badges.team },
+    { href: `${base}/team`, label: tf("tabs.team") },
     {
       href: `${base}/sow`,
       label: tf("tabs.sow"),

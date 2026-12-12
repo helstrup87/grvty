@@ -155,7 +155,7 @@ Denne fil er regelsættet. Det visuelle opslagsværk er **Grvty designmodel** i 
 
 Grvty arver sin verden fra investorpræsentationen: dybt rum (`space`), violet og cyan som energi, den åbne bane som symbol og hvide, tætte Inter-overskrifter, hvor nøgleordet står i lilla ("Din tid. **Dine vilkår.**").
 
-Platformen er et **arbejdsredskab** (Operate). Verden bidrager med præcis fire ting: **typografi, farver, tæthed og signaturtrækkene** (forløbsringen, de taktile dage og score-ringen). Layout, navigation og kontroller er velkendte web-mønstre. Det fulde rum (stjernefelt, logoets bane i stor skala, animation) bruges kun i **brand-øjeblikke**: forside, login, tomme tilstande, første match, godkendt SoW og første udbetaling.
+Platformen er et **arbejdsredskab** (Operate). Verden bidrager med præcis fire ting: **typografi, farver, tæthed og signaturtrækkene** (forløbsringen, de taktile dage og score-ringen). Layout, navigation og kontroller er velkendte web-mønstre. Det fulde rum (stjernefelt, logoets bane i stor skala, forsidens atom, animation) bruges kun i **brand-øjeblikke**: forside, login, tomme tilstande, første match, godkendt SoW og første udbetaling.
 
 Scene: senior-konsulenter og kundegodkendere, der arbejder i korte, fokuserede ryk på en bærbar, ofte om morgenen eller mellem møder. Mørkt tema, fordi brandet er mørkt og øjeblikkene er korte. Kontrasten holdes høj nok til dagslys.
 
@@ -230,12 +230,13 @@ Afrundede, bløde former som ringen. Knapper, piller og segmenter er helt runde 
 
 ## Tagline
 
-Grvty taler til personen med en porteføljekarriere, ikke til konceptet. Dansk er primær; engelsk er en oversættelse.
+Grvty er en kurateret markedsplads for vidensarbejde og taler til begge sider: køberen og sælgeren. Dansk er primær; engelsk er en oversættelse.
 
 - **Signatur:** **Arbejdet kredser om dig.** (*Work that orbits you.*) Står ved logoet: footer, e-mails, deling på sociale medier og præsentationer.
-- **Hero:** **Én karriere. Mange kredsløb.** (*One career. Many orbits.*) Kun som forsidens overskrift.
-- **Afslutning:** **Du er tyngdepunktet.** (*You are the centre of gravity.*) Sidste linje før opfordringen.
-- Billedsproget er tyngdekraft, baner og kredsløb. Brug ordet *porteføljekarriere*, ikke "konsulenttimer".
+- **Hero:** **Vidensarbejde. Handlet direkte.** (*Knowledge work. Traded directly.*) Forsidens overskrift og afslutning. Én fælles knap: *Ansøg om adgang*.
+- **Sælgerens fortælling:** **Én karriere. Mange kredsløb.** (*One career. Many orbits.*) Overskrift for afsnittet "For sælgere". Her bruges ordet *porteføljekarriere*, ikke "konsulenttimer".
+- **Forsidens atom (`TaskAtom`):** to baner af stjernelys (mærkets ellipse, drejet ±24°) kredser om opgaven, som er en lille kerne med en blød glorie. Banerne er kun en svag glød; stjernerne tegner dem, som i `BrandOrbit`. Etiketterne Køber, Sælger og Opgaven vises kun fra 1024 px. Kun på forsiden.
+- Billedsproget er tyngdekraft, baner og kredsløb.
 
 ## Do's and Don'ts
 

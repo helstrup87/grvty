@@ -245,6 +245,17 @@
     transform-box: fill-box;
     transform-origin: center;
   }
+  /* Forsidens atom: kernen (opgaven) ånder langsomt */
+  .atom-core {
+    animation: atom-breathe 6s ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @keyframes atom-breathe {
+    to {
+      transform: scale(1.14);
+    }
+  }
   @keyframes star-in {
     from {
       opacity: 0;
@@ -379,6 +390,7 @@
     .flow-step,
     .orbit-stars .orbit-glow,
     .orbit-star,
+    .atom-core,
     .live-dot,
     .live-open {
       animation: none;

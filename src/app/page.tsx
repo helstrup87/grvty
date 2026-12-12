@@ -4,64 +4,64 @@ import { getLocale } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { Logo, Mark } from "@/components/ui";
 import { LocaleSwitcher } from "@/components/locale-switcher";
-import { BrandOrbit } from "@/components/brand-orbit";
-import { ScoreRing } from "@/components/ds/score-ring";
 import { LiveWeek } from "@/components/landing/live-week";
 import { Reveal } from "@/components/landing/reveal";
 import { FlowOrbit } from "@/components/landing/flow-orbit";
+import { TaskAtom } from "@/components/landing/task-atom";
 
-/** Forsiden følger tegnefladen "Forside" i designmodellen (porteføljekarriere, tagline spor 1). */
+/** Forsiden følger tegnefladen "Forside: markedsplads" i designmodellen (kurateret markedsplads for vidensarbejde). */
 const copy = {
   da: {
     nav: [
-      ["#portefolje", "Porteføljekarriere"],
-      ["#spor", "Fire spor"],
-      ["#forlob", "Sådan virker det"],
+      ["#markedsplads", "Sådan virker det"],
+      ["#tillid", "Tillid"],
+      ["#saelgere", "For sælgere"],
+      ["#kobere", "For købere"],
     ],
     login: "Log ind",
-    hero: "Én karriere.",
-    keyword: "Mange kredsløb.",
-    sub: "Grvty samler dit arbejdsliv: konsulentopgaver, fractional-roller og ejerandele i startups. Lavt gebyr, klare aftaler og AI, der tager det tunge arbejde. Du godkender.",
-    cta: "Ansøg om optagelse",
+    hero: "Vidensarbejde.",
+    keyword: "Handlet direkte.",
+    sub: "Grvty er den kuraterede markedsplads, hvor virksomheder finder specialister, og specialister finder arbejde, der passer. Klare aftaler, 3 % i gebyr, ingen avance.",
+    cta: "Ansøg om adgang",
     how: "Sådan virker det",
-    pilot: "Pilot · kurateret fællesskab",
-    what: ["Hvad er en", "porteføljekarriere?"],
-    whatText: "Et arbejdsliv sammensat af flere spor i stedet for ét job. Du vælger blandingen af opgaver, roller og ejerskab – og ændrer den, når livet ændrer sig.",
-    pillars: [
-      ["Indtægt", "fra konsulentopgaver og fractional-roller."],
-      ["Ejerskab", "i de startups, du tror på."],
-      ["Frihed", "til at sige nej, holde fri og vælge næste spor."],
+    pilot: "Pilot · kurateret markedsplads",
+    roleNote: "Du vælger, om du køber, sælger eller begge dele, når du er optaget.",
+    atom: { task: "Opgaven", buyer: "Køber", seller: "Sælger" },
+    sides: ["To sider.", "Én aftale."],
+    sidesText: "Køberen får vidensarbejdet løst. Sælgeren sælger sin viden direkte. Begge ser det samme forløb og de samme tal.",
+    buyer: {
+      kicker: "Som køber",
+      title: "Få vidensarbejdet løst.",
+      items: [
+        ["Beskriv behovet.", "AI hjælper med scope, varighed og budget."],
+        ["Få godkendte profiler.", "Matches med begrundelse. I siger begge ja."],
+        ["Ét fælles SoW.", "Scope, pris og regler for ændringer."],
+        ["Godkend tid ugevis.", "Intet godkendes automatisk."],
+        ["Én faktura.", "Sælgerens sats + 3 %. Ingen avance."],
+      ],
+    },
+    seller: {
+      kicker: "Som sælger",
+      title: "Sælg din viden direkte.",
+      items: [
+        ["Sæt dine vilkår.", "Spor, dage og pris. Du vælger opgaverne."],
+        ["Opgaver finder dig.", "Match frem for kold kanvas."],
+        ["Ét fælles SoW.", "Klar aftale, før arbejdet starter."],
+        ["Registrér tid.", "Køberen godkender, du får besked."],
+        ["Pengene lander.", "Du beholder hele din dagspris."],
+      ],
+    },
+    trust: ["Kurateret,", "ikke kaotisk."],
+    trustText: "En markedsplads for vidensarbejde handler om tillid. Derfor er Grvty lukket, og reglerne er de samme for begge sider.",
+    fee: { label: "Eksempel · dagspris", you: "8.200 kr.", toYou: "til sælgeren", fee: "+ 246 kr. Grvty-gebyr (3 %)", note: "Køberen betaler 8.446 kr. Ingen skjult avance." },
+    trustItems: [
+      ["Alle er godkendt", "Købere og sælgere optages, før de kan handle. Kurateret i piloten."],
+      ["Verificeret omdømme", "Feedback kommer kun fra leverancer, der er gennemført og betalt."],
+      ["Fortroligt, når det skal være", "Fortrolige opgaver og søgninger. Identitet deles først efter gensidigt ja."],
+      ["Samme tal for begge", "Sælgerens sats + 3 % i gebyr. Begge ser det samme regnestykke."],
     ],
-    week: ["Din uge", "er din portefølje."],
-    weekText: "Matches lander på de ledige dage, tid bliver godkendt, og betalingerne tikker ind, mens du arbejder. Grvty holder styr på helheden.",
-    legend: [
-      ["day-consulting", "Konsulentopgave"],
-      ["day-fractional", "Fractional-rolle"],
-      ["day-equity", "Ejerandel"],
-      ["day-open", "Ledig"],
-      ["day-free", "Fri"],
-    ],
-    tracks: ["Fire spor.", "Ét sted."],
-    trackItems: [
-      ["day-consulting", "Konsulentopgaver", "Afgrænsede opgaver med klart scope, pris og varighed."],
-      ["day-fractional", "Fractional-roller", "Fast rolle et par dage om ugen – CFO, CTO, CMO – hos flere på én gang."],
-      ["day-equity", "Ejerandele", "Arbejd for en andel i en startup. Ikke indkomst – værdien er usikker og kan være 0."],
-      ["day-open", "Skab opgaver", "Åbn døren for andre og få en aftalt referral-belønning, når opgaven lander."],
-    ],
-    match: ["Lad det rigtige arbejde", "finde dig."],
-    matchText: "Fortæl Grvty, hvad du vil: spor, dage, pris og hvilke opgaver der giver mening. AI matcher på dine vilkår, og du vælger.",
-    matchCard: { title: "Prisstrategi · fractional CCO", meta: "2 dage/uge · 6 måneder · fra januar", tags: ["Passer til dine dage", "Inden for din pris"] },
-    skip: ["Det, du", "slipper for."],
-    skipText: "En porteføljekarriere skal bruges på arbejdet, ikke på alt det omkring det.",
-    fee: { label: "Eksempel · dagspris", you: "8.200 kr.", toYou: "til dig", fee: "+ 246 kr. Grvty-gebyr (3 %)", note: "Køberen betaler 8.446 kr. Ingen skjult avance." },
-    skipItems: [
-      ["Salg", "Match frem for kold kanvas. Opgaverne kommer til dig på dine vilkår."],
-      ["Bureauavance", "3 % oven i din sats. Du beholder hele din dagspris."],
-      ["Uklare aftaler", "Ét fælles SoW med scope, pris og regler for ændringer."],
-      ["Fakturering", "Tid godkendes, og fakturagrundlaget laves for dig."],
-    ],
-    flow: ["Fra idé", "til betaling."],
-    flowText: "Hver opgave følger de samme syv trin. Du ser altid, hvor den er, og hvad der venter.",
+    flow: ["Fra behov", "til betaling."],
+    flowText: "Hver opgave følger de samme syv trin. Køber og sælger ser det samme forløb, og hvad der venter.",
     steps: [
       { name: "Scope", text: "Beskriv behovet. AI hjælper med at skærpe opgave, pris og varighed, før nogen bruger tid på det." },
       { name: "Match", text: "Grvty foreslår de bedste profiler og viser, hvorfor de matcher. Begge parter siger ja." },
@@ -73,8 +73,33 @@ const copy = {
     ],
     stepOf: "Trin {n} af {total}: {step}",
     chooseStep: "Vælg et trin",
-    close: ["Du er", "tyngdepunktet."],
-    closeText: "Grvty er et kurateret fællesskab i pilotfasen. Ansøg, og fortæl os om dine spor.",
+    forSellers: "For sælgere",
+    sellerHead: ["Én karriere.", "Mange kredsløb."],
+    sellerText: "Sammensæt dit arbejdsliv af flere spor. Matches lander på de ledige dage, tid bliver godkendt, og betalingerne tikker ind, mens du arbejder.",
+    legend: [
+      ["day-consulting", "Konsulentopgave"],
+      ["day-fractional", "Fractional-rolle"],
+      ["day-equity", "Ejerandel"],
+      ["day-open", "Ledig"],
+      ["day-free", "Fri"],
+    ],
+    trackItems: [
+      ["day-consulting", "Konsulentopgaver", "Afgrænsede opgaver med klart scope, pris og varighed."],
+      ["day-fractional", "Fractional-roller", "Fast rolle et par dage om ugen – CFO, CTO, CMO – hos flere på én gang."],
+      ["day-equity", "Ejerandele", "Arbejd for en andel i en startup. Ikke indkomst – værdien er usikker og kan være 0."],
+      ["day-open", "Skab opgaver", "Åbn døren for andre og få en aftalt referral-belønning, når opgaven lander."],
+    ],
+    forBuyers: "For købere",
+    buyerHead: ["Det rigtige hold.", "Uden bureauet."],
+    buyerText: "Køb specialister direkte. Du betaler sælgerens sats + 3 %, og du ser altid forbruget mod budgettet.",
+    buyItems: [
+      ["Afgrænsede opgaver", "Fx prisstrategi, ERP-efterløb eller due diligence, med klart scope og pris."],
+      ["Fractional-roller", "CFO, CTO eller CMO et par dage om ugen."],
+      ["Et helt team", "Flere specialister med hver sin rolle og sats i ét SoW."],
+      ["Budget i hånden", "Forbrug mod budget, ugevis godkendelse og ét fakturagrundlag."],
+    ],
+    close: ["Vidensarbejde.", "Handlet direkte."],
+    closeText: "Grvty er i pilot og optager købere og sælgere løbende. Ansøg, og fortæl os, hvad du vil købe eller sælge.",
     tagline: "Arbejdet kredser om dig.",
     legal: [
       ["/legal/TERMS", "Vilkår"],
@@ -84,54 +109,55 @@ const copy = {
   },
   en: {
     nav: [
-      ["#portefolje", "Portfolio career"],
-      ["#spor", "Four tracks"],
-      ["#forlob", "How it works"],
+      ["#markedsplads", "How it works"],
+      ["#tillid", "Trust"],
+      ["#saelgere", "For sellers"],
+      ["#kobere", "For buyers"],
     ],
     login: "Sign in",
-    hero: "One career.",
-    keyword: "Many orbits.",
-    sub: "Grvty brings your working life together: consulting work, fractional roles and equity in startups. A low fee, clear agreements and AI that does the heavy lifting. You approve.",
-    cta: "Apply to join",
+    hero: "Knowledge work.",
+    keyword: "Traded directly.",
+    sub: "Grvty is the curated marketplace where companies find specialists, and specialists find work that fits. Clear agreements, a 3 % fee, no markup.",
+    cta: "Apply for access",
     how: "How it works",
-    pilot: "Pilot · curated community",
-    what: ["What is a", "portfolio career?"],
-    whatText: "A working life made of several tracks instead of one job. You choose the mix of work, roles and ownership – and change it when life changes.",
-    pillars: [
-      ["Income", "from consulting work and fractional roles."],
-      ["Ownership", "in the startups you believe in."],
-      ["Freedom", "to say no, take time off and choose your next track."],
+    pilot: "Pilot · curated marketplace",
+    roleNote: "You choose whether you buy, sell or both once you are accepted.",
+    atom: { task: "The work", buyer: "Buyer", seller: "Seller" },
+    sides: ["Two sides.", "One agreement."],
+    sidesText: "The buyer gets the knowledge work done. The seller sells their expertise directly. Both see the same process and the same numbers.",
+    buyer: {
+      kicker: "As a buyer",
+      title: "Get the knowledge work done.",
+      items: [
+        ["Describe the need.", "AI helps with scope, duration and budget."],
+        ["Get approved profiles.", "Matches with reasons. You both say yes."],
+        ["One shared SoW.", "Scope, price and change rules."],
+        ["Approve time weekly.", "Nothing is approved automatically."],
+        ["One invoice.", "The seller's rate + 3 %. No markup."],
+      ],
+    },
+    seller: {
+      kicker: "As a seller",
+      title: "Sell your expertise directly.",
+      items: [
+        ["Set your terms.", "Tracks, days and rate. You choose the work."],
+        ["Work finds you.", "Matching instead of cold outreach."],
+        ["One shared SoW.", "A clear agreement before the work starts."],
+        ["Log time.", "The buyer approves, and you are notified."],
+        ["The money lands.", "You keep your full day rate."],
+      ],
+    },
+    trust: ["Curated,", "not chaotic."],
+    trustText: "A marketplace for knowledge work is about trust. That is why Grvty is closed, and the rules are the same for both sides.",
+    fee: { label: "Example · day rate", you: "DKK 8,200", toYou: "to the seller", fee: "+ DKK 246 Grvty fee (3 %)", note: "The buyer pays DKK 8,446. No hidden markup." },
+    trustItems: [
+      ["Everyone is approved", "Buyers and sellers are accepted before they can trade. Curated in the pilot."],
+      ["Verified reputation", "Feedback only comes from work that was delivered and paid."],
+      ["Confidential when it matters", "Confidential assignments and searches. Identity is shared only after a mutual yes."],
+      ["The same numbers for both", "The seller's rate + 3 % fee. Both see the same calculation."],
     ],
-    week: ["Your week", "is your portfolio."],
-    weekText: "Matches land on your open days, time gets approved and payments come in while you work. Grvty keeps track of the whole.",
-    legend: [
-      ["day-consulting", "Consulting"],
-      ["day-fractional", "Fractional role"],
-      ["day-equity", "Equity"],
-      ["day-open", "Open"],
-      ["day-free", "Off"],
-    ],
-    tracks: ["Four tracks.", "One place."],
-    trackItems: [
-      ["day-consulting", "Consulting work", "Defined engagements with clear scope, price and duration."],
-      ["day-fractional", "Fractional roles", "A standing role a few days a week – CFO, CTO, CMO – with several companies at once."],
-      ["day-equity", "Equity stakes", "Work for a stake in a startup. Not income – the value is uncertain and may be zero."],
-      ["day-open", "Create work", "Open the door for others and receive an agreed referral reward when the work lands."],
-    ],
-    match: ["Let the right work", "find you."],
-    matchText: "Tell Grvty what you want: tracks, days, rate and the kind of work that makes sense. AI matches on your terms, and you choose.",
-    matchCard: { title: "Pricing strategy · fractional CCO", meta: "2 days/week · 6 months · from January", tags: ["Fits your days", "Within your rate"] },
-    skip: ["What you", "leave behind."],
-    skipText: "A portfolio career should be spent on the work, not on everything around it.",
-    fee: { label: "Example · day rate", you: "DKK 8,200", toYou: "to you", fee: "+ DKK 246 Grvty fee (3 %)", note: "The buyer pays DKK 8,446. No hidden markup." },
-    skipItems: [
-      ["Sales", "Matching instead of cold outreach. Work comes to you on your terms."],
-      ["Agency markup", "3 % on top of your rate. You keep your full day rate."],
-      ["Vague agreements", "One shared SoW with scope, price and change rules."],
-      ["Invoicing", "Time is approved, and the invoice basis is prepared for you."],
-    ],
-    flow: ["From idea", "to payment."],
-    flowText: "Every engagement follows the same seven steps. You always see where it is and what is waiting for you.",
+    flow: ["From need", "to payment."],
+    flowText: "Every engagement follows the same seven steps. Buyer and seller see the same process and what is waiting.",
     steps: [
       { name: "Scope", text: "Describe the need. AI helps sharpen the work, price and duration before anyone spends time on it." },
       { name: "Match", text: "Grvty suggests the best profiles and shows why they match. Both sides say yes." },
@@ -143,8 +169,33 @@ const copy = {
     ],
     stepOf: "Step {n} of {total}: {step}",
     chooseStep: "Choose a step",
-    close: ["You are the", "centre of gravity."],
-    closeText: "Grvty is a curated community in its pilot phase. Apply, and tell us about your tracks.",
+    forSellers: "For sellers",
+    sellerHead: ["One career.", "Many orbits."],
+    sellerText: "Build your working life from several tracks. Matches land on your open days, time gets approved and payments come in while you work.",
+    legend: [
+      ["day-consulting", "Consulting"],
+      ["day-fractional", "Fractional role"],
+      ["day-equity", "Equity"],
+      ["day-open", "Open"],
+      ["day-free", "Off"],
+    ],
+    trackItems: [
+      ["day-consulting", "Consulting work", "Defined engagements with clear scope, price and duration."],
+      ["day-fractional", "Fractional roles", "A standing role a few days a week – CFO, CTO, CMO – with several companies at once."],
+      ["day-equity", "Equity stakes", "Work for a stake in a startup. Not income – the value is uncertain and may be zero."],
+      ["day-open", "Create work", "Open the door for others and receive an agreed referral reward when the work lands."],
+    ],
+    forBuyers: "For buyers",
+    buyerHead: ["The right team.", "Without the agency."],
+    buyerText: "Buy specialists directly. You pay the seller's rate + 3 %, and you always see spend against budget.",
+    buyItems: [
+      ["Defined assignments", "E.g. pricing strategy, ERP follow-up or due diligence, with clear scope and price."],
+      ["Fractional roles", "A CFO, CTO or CMO a few days a week."],
+      ["A whole team", "Several specialists, each with their own role and rate, in one SoW."],
+      ["Budget in hand", "Spend against budget, weekly approval and one invoice basis."],
+    ],
+    close: ["Knowledge work.", "Traded directly."],
+    closeText: "Grvty is in pilot and accepts buyers and sellers on a rolling basis. Apply, and tell us what you want to buy or sell.",
     tagline: "Work that orbits you.",
     legal: [
       ["/legal/TERMS", "Terms"],
@@ -165,9 +216,9 @@ export default async function Home() {
   const c = copy[locale];
   return (
     <main className="space-stage min-h-screen">
-      <BrandOrbit
-        stars
-        className="right-[-320px] top-[60px] w-[1180px] max-lg:right-[-420px] max-sm:right-[-300px] max-sm:top-[40px] max-sm:w-[620px] max-sm:opacity-60"
+      <TaskAtom
+        labels={c.atom}
+        className="right-[-20px] top-[10px] w-[880px] max-lg:right-[-320px] max-sm:right-[-250px] max-sm:top-[30px] max-sm:w-[560px] max-sm:opacity-60"
       />
       <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-8 lg:px-12">
         <header className="flex items-center justify-between gap-4 py-6">
@@ -194,101 +245,49 @@ export default async function Home() {
             <Link href="/login" className="btn-primary h-12 px-7 text-base">
               {c.cta}
             </Link>
-            <a href="#forlob" className="text-sm font-semibold text-ink hover:text-lilac">
+            <a href="#markedsplads" className="text-sm font-semibold text-ink hover:text-lilac">
               {c.how} →
             </a>
             <span className="text-[13px] text-ink-3">{c.pilot}</span>
           </div>
+          <p className="mt-4 text-sm text-ink-4">{c.roleNote}</p>
         </section>
 
-        <section id="portefolje" className={`${section} scroll-mt-6`}>
-          <Reveal className="grid items-start gap-10 md:grid-cols-2">
-            <div>
-              <h2 className={h2}>
-                {c.what[0]} <span className="kw">{c.what[1]}</span>
-              </h2>
-              <p className={`${lead} max-w-[520px]`}>{c.whatText}</p>
-            </div>
-            <ol className="flex flex-col gap-4 text-base">
-              {c.pillars.map(([t, d], i) => (
-                <li key={t} className="flex gap-4">
-                  <b className="num text-ice">0{i + 1}</b>
-                  <span>
-                    <b className="text-ink">{t}</b> {d}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </Reveal>
-        </section>
-
-        <section className={section}>
-          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-            <Reveal>
-              <h2 className={h2}>
-                {c.week[0]} <span className="kw">{c.week[1]}</span>
-              </h2>
-              <p className={`${lead} max-w-[460px]`}>{c.weekText}</p>
-              <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-ink-3">
-                {c.legend.map(([cls, label]) => (
-                  <li key={label} className="flex items-center gap-1.5">
-                    <i className={`size-3 rounded-[3px] border border-line ${cls}`} />
-                    {label}
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-            <LiveWeek locale={locale} />
-          </div>
-        </section>
-
-        <section id="spor" className={`${section} scroll-mt-6`}>
+        <section id="markedsplads" className={`${section} scroll-mt-6`}>
           <h2 className={h2}>
-            {c.tracks[0]} <span className="kw">{c.tracks[1]}</span>
+            {c.sides[0]} <span className="kw">{c.sides[1]}</span>
           </h2>
-          <Reveal className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {c.trackItems.map(([cls, t, d]) => (
-              <div key={t} className="card">
-                <i className={`block size-7 rounded-lg border border-line ${cls}`} />
-                <h3 className="mt-4 text-[17px] font-bold">{t}</h3>
-                <p className="mt-1.5 text-sm text-ink-3">{d}</p>
+          <p className={`${lead} max-w-[520px]`}>{c.sidesText}</p>
+          <Reveal className="mt-9 grid gap-4 md:grid-cols-2">
+            {([
+              [c.buyer, "text-ice"],
+              [c.seller, "text-lilac"],
+            ] as const).map(([side, tone]) => (
+              <div key={side.title} className="card">
+                <div className={`text-[13px] font-semibold ${tone}`}>{side.kicker}</div>
+                <h3 className="mb-3.5 mt-1.5 text-[22px] font-extrabold tracking-[-0.03em]">{side.title}</h3>
+                <ol>
+                  {side.items.map(([t, d], i) => (
+                    <li key={t} className="flex gap-4 border-t border-line py-3.5">
+                      <b className={`num ${tone}`}>0{i + 1}</b>
+                      <span>
+                        <b className="text-ink">{t}</b> <span className="text-ink-3">{d}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
               </div>
             ))}
           </Reveal>
         </section>
 
-        <section className={section}>
-          <Reveal className="grid items-center gap-10 md:grid-cols-2">
-            <div>
-              <h2 className={h2}>
-                {c.match[0]} <span className="kw">{c.match[1]}</span>
-              </h2>
-              <p className={`${lead} max-w-[480px]`}>{c.matchText}</p>
-            </div>
-            <div className="card grid grid-cols-[auto_minmax(0,1fr)] items-center gap-[18px]">
-              <ScoreRing score={91} size={64} />
-              <div>
-                <div className="font-bold text-ink">{c.matchCard.title}</div>
-                <div className="mt-0.5 text-[13px] text-ink-3">{c.matchCard.meta}</div>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {c.matchCard.tags.map((t) => (
-                    <span key={t} className="inline-flex h-[22px] items-center rounded-full border border-success/45 px-2.5 text-[11.5px] font-semibold text-success">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </Reveal>
-        </section>
-
-        <section className={section}>
+        <section id="tillid" className={`${section} scroll-mt-6`}>
           <div className="grid gap-10 md:grid-cols-2">
             <Reveal>
               <h2 className={h2}>
-                {c.skip[0]} <span className="kw">{c.skip[1]}</span>
+                {c.trust[0]} <span className="kw">{c.trust[1]}</span>
               </h2>
-              <p className={`${lead} max-w-[420px]`}>{c.skipText}</p>
+              <p className={`${lead} max-w-[420px]`}>{c.trustText}</p>
               <div className="card mt-7 px-[22px] py-5">
                 <div className="text-[13px] text-ink-3">{c.fee.label}</div>
                 <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1.5">
@@ -300,13 +299,13 @@ export default async function Home() {
               </div>
             </Reveal>
             <Reveal as="ol">
-              {c.skipItems.map(([t, d]) => (
+              {c.trustItems.map(([t, d]) => (
                 <li key={t} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3 border-t border-line py-[18px]">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" className="mt-0.5 text-ice" aria-hidden>
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
                   <div>
-                    <s className="font-semibold text-ink-4">{t}</s>
+                    <div className="font-bold text-ink">{t}</div>
                     <div className="mt-0.5 text-ink-3">{d}</div>
                   </div>
                 </li>
@@ -323,6 +322,53 @@ export default async function Home() {
           <div className="mt-10 sm:mt-14">
             <FlowOrbit steps={c.steps} stepOf={c.stepOf} choose={c.chooseStep} />
           </div>
+        </section>
+
+        <section id="saelgere" className={`${section} scroll-mt-6`}>
+          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+            <Reveal>
+              <div className="text-[13px] font-semibold text-lilac">{c.forSellers}</div>
+              <h2 className={`${h2} mt-2`}>
+                {c.sellerHead[0]} <span className="kw">{c.sellerHead[1]}</span>
+              </h2>
+              <p className={`${lead} max-w-[460px]`}>{c.sellerText}</p>
+              <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-ink-3">
+                {c.legend.map(([cls, label]) => (
+                  <li key={label} className="flex items-center gap-1.5">
+                    <i className={`size-3 rounded-[3px] border border-line ${cls}`} />
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+            <LiveWeek locale={locale} />
+          </div>
+          <Reveal className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {c.trackItems.map(([cls, t, d]) => (
+              <div key={t} className="card">
+                <i className={`block size-7 rounded-lg border border-line ${cls}`} />
+                <h3 className="mt-4 text-[17px] font-bold">{t}</h3>
+                <p className="mt-1.5 text-sm text-ink-3">{d}</p>
+              </div>
+            ))}
+          </Reveal>
+        </section>
+
+        <section id="kobere" className={`${section} scroll-mt-6`}>
+          <div className="text-[13px] font-semibold text-ice">{c.forBuyers}</div>
+          <h2 className={`${h2} mt-2`}>
+            {c.buyerHead[0]} <span className="kw">{c.buyerHead[1]}</span>
+          </h2>
+          <p className={`${lead} max-w-[520px]`}>{c.buyerText}</p>
+          <Reveal className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {c.buyItems.map(([t, d]) => (
+              <div key={t} className="card">
+                <i className="day-fractional block size-7 rounded-lg border border-line" />
+                <h3 className="mt-4 text-[17px] font-bold">{t}</h3>
+                <p className="mt-1.5 text-sm text-ink-3">{d}</p>
+              </div>
+            ))}
+          </Reveal>
         </section>
 
         <section className="border-t border-line py-20 text-center sm:py-32">

@@ -428,6 +428,11 @@ model Assignment {
   updatedAt   DateTime  @updatedAt
   completedAt DateTime?
 
+  // Løbende aftaler: opsigelse. endsAt = opsigelsesdato + varsel fra SoW'en. Tid efter endsAt kan ikke registreres.
+  noticeGivenAt   DateTime?
+  noticeGivenById String?
+  endsAt          DateTime? @db.Date
+
   clientOrg       Organization?    @relation("ClientOrg", fields: [clientOrgId], references: [id])
   createdBy       User             @relation("AssignmentCreator", fields: [createdById], references: [id])
   originator      User?            @relation("AssignmentOriginator", fields: [originatorId], references: [id])
@@ -559,6 +564,7 @@ model ConfidentialSearch {
 enum PricingModel {
   TIME_AND_MATERIALS
   FIXED_MILESTONES
+  ONGOING // løbende med loft: afregnes månedligt, til aftalen opsiges
 }
 
 enum BillingCycle {

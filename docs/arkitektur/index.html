@@ -79,7 +79,7 @@ html{scroll-padding-top:24px}
   <div class="kpis">
     <div class="kpi k-b"><b>17</b><small>moduler bygget og i drift</small></div>
     <div class="kpi k-p"><b>1 + 3</b><small>delvist: daglige jobs, plus 3 moduler hvor AI venter på nøgle</small></div>
-    <div class="kpi k-m"><b>4 + 8</b><small>planlagte integrationer og funktioner</small></div>
+    <div class="kpi k-m"><b>4 + 9</b><small>planlagte integrationer og funktioner</small></div>
     <div class="kpi"><b>ca. 100–120 kr.</b><small>pr. måned i drift (plus domæne)</small></div>
   </div>
   <nav class="nav" aria-label="Sektioner"><a href="#tegning">Tegning</a><a href="#moduler">Moduler</a><a href="#mangler">Det der mangler</a><a href="#abonnementer">Tredjeparter og abonnementer</a><a href="#log">Ændringslog</a></nav>
@@ -161,6 +161,7 @@ html{scroll-padding-top:24px}
   <p class="lead" style="margin-top:0">Tegningen opdateres i samme commit som de ændringer, den beskriver. Nyeste øverst.</p>
   <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Dato</th><th>Ændring</th></tr></thead><tbody>
     <!-- LOG: tilføj nye rækker her, nyeste øverst -->
+    <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Løbende med loft: ny prismodel i SoW'en med loft i timer pr. måned og opsigelsesvarsel. Forbrug mod loftet på SoW- og tidssiden, advarsel og besked til parterne ved overskridelse, opsigelse fra begge sider, og ingen tid efter slutdatoen. Ændringsanmodninger kan flytte loftet.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Ny forside: kurateret markedsplads for vidensarbejde ("Vidensarbejde. Handlet direkte."). Køber og sælger side om side, tillid, forløbet, porteføljekarrieren som sælgerens fortælling, og et atom af stjernelys om Grvty i midten.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Køber og sælger i appen: kunde hedder nu køber overalt, og parten i SoW og afregning hedder sælger. En konto kan oprette både en køberorganisation og et sælgerselskab.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Roller følger adgang: én konto kan både købe og sælge. Samlet overblik med Køb/Salg-mærker, og menuen følger rollerne.</td></tr>
@@ -185,12 +186,12 @@ const mods=[
  [['Onboarding','og profil'],'b',1,'CV-upload, AI-analyse og AI-interview, profil med kildemarkering, certificeringer.','Onboarding og profil'],
  [['Vilkår og','kalender'],'b',0,'"Din tid, dine vilkår": dagsfliser, pris, kontraktlængde, synlighed og 4-ugers kalender.','Vilkår og kalender'],
  [['Opgaver og','scoping'],'b',1,'Opret opgave, AI-scoping af leverancer, varighed og budget, publicering.','Opgaver og AI-scoping'],
- [['SoW, PDF og','ændringer'],'b',0,'Statement of Work med versioner, låst godkendelse (hash), PDF og change requests.','SoW og ændringer'],
+ [['SoW, PDF og','ændringer'],'b',0,'Statement of Work med versioner, låst godkendelse (hash), PDF og change requests. Tre prismodeller: tid og materialer, fast pris med milepæle, og løbende med loft i timer pr. måned og opsigelse med varsel.','SoW og ændringer'],
  [['Matching og','opgavetavle'],'b',1,'AI- og nøgleordsmatching med score, opgavetavle for konsulenter.','Matching og opgavetavle'],
  [['Fortrolige','søgeagenter'],'b',0,'Diskrete søgninger med trinvis afsløring af identitet og NDA.','Fortrolige søgeagenter'],
  [['Team og','afsløring'],'b',0,'Team pr. opgave, accept, satser og allokering.','Team'],
  [['Beskeder og','notifikationer'],'b',0,'Tråd pr. opgave og match, notifikationscenter og mails.','Beskeder og notifikationer'],
- [['Tid og','godkendelser'],'b',0,'Ugentlig tidsregistrering, milepæle og godkendelse, også flere på én gang.','Tid og godkendelser'],
+ [['Tid og','godkendelser'],'b',0,'Ugentlig tidsregistrering, milepæle og godkendelse, også flere på én gang. Løbende aftaler viser månedens forbrug mod loftet, advarer alle parter, når loftet overskrides, og spærrer for tid efter slutdatoen.','Tid og godkendelser'],
  [['Fakturagrundlag','og gebyr'],'b',0,'Månedligt grundlag, 3 % gebyr oven i prisen, PDF og CSV-eksport.','Fakturagrundlag og gebyr'],
  [['Referral og','udbetalinger'],'b',0,'Referral til den der bragte opgaven ind. Udbetalinger registreres manuelt af admin.','Referral og udbetalinger'],
  [['Omdømme og','feedback'],'b',0,'Feedback efter afsluttet opgave, antal gennemførte opgaver, verificerede certifikater.','Omdømme og feedback'],
@@ -242,6 +243,7 @@ const road=[
  ['E-signatur og MitID','Send den låste SoW-PDF til signering, og log ind med MitID.'],
  ['Trappe-gebyr, mødebooking og LinkedIn-import','Fx 2 % over 1,5 mio., kalenderlink i tråde, profilimport med tilladelse.'],
  ['UI-runde 2','10 fund: forklaring af fagord, fejlbeskeder, én samlet AI-advarsel, datavisualisering og formularer på mobil.'],
+ ['Afslutning af løbende aftaler','Opsagte aftaler spærrer for ny tid efter slutdatoen, men opgaven lukkes ikke automatisk. Et dagligt job skal lukke den og lave sidste fakturagrundlag.'],
  ['Automatiske browsertests i CI','Playwright-testsuite for de vigtigste forløb.'],
  ['Fase 2 og 3','Rigere omdømme, AI-forslag til teams, mail-digest fra søgeagenter, equity-partnere, investor-økosystem og flere valutaer.'],
 ];

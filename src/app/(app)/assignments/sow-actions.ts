@@ -17,6 +17,7 @@ import { buildSowContent, sowHash, type SowContent, type SowMilestone } from "@/
 import { audit, clientIp, userAgent } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import { dec } from "@/lib/money";
+import { DEFAULT_NOTICE_DAYS, endDateAfterNotice, ongoingTermsOf } from "@/lib/ongoing";
 
 function s(formData: FormData, k: string) {
   return String(formData.get(k) ?? "").trim();
@@ -105,7 +106,18 @@ export async function saveSow(formData: FormData) {
         intellectualProperty: s(formData, "intellectualProperty"),
       }
     : prev;
-  const pricingModel = s(formData, "pricingModel") === "FIXED_MILESTONES" ? "FIXED_MILESTONES" : "TIME_AND_MATERIALS";
+  const pm = s(formData, "pricingModel");
+  const pricingModel = pm === "FIXED_MILESTONES" || pm === "ONGOING" ? pm : "TIME_AND_MATERIALS";
+  if (canManage(user, a)) {
+    if (pricingModel === "ONGOING") {
+      const cap = numOrNull(s(formData, "capHours"));
+      const notice = numOrNull(s(formData, "noticeDays"));
+      content.ongoing = {
+        capHoursPerMonth: cap != null && cap > 0 ? Math.min(744, cap) : null,
+        noticeDays: notice != null && notice >= 0 ? Math.min(365, Math.round(notice)) : DEFAULT_NOTICE_DAYS,
+      };
+    } else delete content.ongoing;
+  }
   const pct = numOrNull(s(formData, "referralPct"));
   const months = numOrNull(s(formData, "referralMonths"));
   await db.sowVersion.update({
@@ -136,6 +148,7 @@ export async function submitSow(formData: FormData) {
   if (!a.clientOrgId) redirect(`/assignments/${id}/sow?error=client`);
   const content = v.content as unknown as SowContent;
   if (v.pricingModel === "FIXED_MILESTONES" && content.milestones.length === 0) redirect(`/assignments/${id}/sow?error=milestones`);
+  if (v.pricingModel === "ONGOING" && (!content.ongoing?.capHoursPerMonth || content.ongoing.noticeDays == null)) redirect(`/assignments/${id}/sow?error=ongoing`);
   const hash = sowHash(v);
   await db.sowVersion.update({ where: { id: v.id }, data: { status: "PENDING_APPROVAL", contentHash: hash } });
   await audit(user.id, "sow.submitted", "SowVersion", v.id, { hash });
@@ -287,6 +300,12 @@ export async function createChangeRequest(formData: FormData) {
     },
     changes: [...prev.changes, { number, title, description }],
   };
+  // Løbende aftale: ændringen i timer flytter loftet pr. måned i stedet for estimatet.
+  if (approved.pricingModel === "ONGOING" && prev.ongoing) {
+    content.estimate = prev.estimate;
+    const cap = prev.ongoing.capHoursPerMonth;
+    content.ongoing = { ...prev.ongoing, capHoursPerMonth: cap != null && deltaQuantity ? Math.max(1, cap + deltaQuantity) : cap };
+  }
   const versionData = {
     sowId: approved.sowId,
     number: (currentSowVersion(a)?.number ?? approved.number) + 1,
@@ -322,4 +341,23 @@ export async function withdrawChangeRequest(formData: FormData) {
   ]);
   await audit(user.id, "change_request.withdrawn", "ChangeRequest", cr.id);
   redirect(`/assignments/${id}/changes`);
+}
+
+/** Opsig en løbende aftale. Begge parter kan opsige. Slutdatoen er i dag plus varslet fra den godkendte SoW. */
+export async function giveNotice(formData: FormData) {
+  const id = s(formData, "id");
+  const { user, a } = await load(id);
+  const terms = ongoingTermsOf(approvedSowVersion(a));
+  const allowed = canManage(user, a) || canApproveForClient(user, a) || isTeamMember(user, a, true);
+  if (!terms || !allowed || a.noticeGivenAt || a.status !== "ACTIVE") redirect(`/assignments/${id}/sow?error=forbidden`);
+  const now = new Date();
+  const endsAt = endDateAfterNotice(now, terms.noticeDays ?? DEFAULT_NOTICE_DAYS);
+  await db.assignment.update({ where: { id }, data: { noticeGivenAt: now, noticeGivenById: user.id, endsAt } });
+  await audit(user.id, "assignment.notice_given", "Assignment", id, { endsAt: endsAt.toISOString().slice(0, 10) });
+  const d = endsAt.toISOString().slice(0, 10);
+  await notify(await assignmentAudience(a, { originator: true }), "assignment.notice", {
+    da: { title: `${a.reference} er opsagt`, body: `${user.name ?? user.email} har opsagt aftalen. Sidste dag er ${d}.` },
+    en: { title: `${a.reference} has been terminated`, body: `${user.name ?? user.email} terminated the agreement. The last day is ${d}.` },
+  }, `/assignments/${id}/sow`);
+  redirect(`/assignments/${id}/sow?notice=1`);
 }

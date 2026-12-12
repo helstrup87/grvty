@@ -46,6 +46,8 @@ export interface SowContent {
   location: string | null;
   compensation: { type: "CASH" | "HYBRID" | "EQUITY"; cashSharePct: string | null; equityTerms: string | null };
   changes: { number: number; title: string; description: string }[];
+  /** Kun ved prismodel ONGOING: loft i timer pr. måned for hele teamet og opsigelsesvarsel i dage. */
+  ongoing?: { capHoursPerMonth: number | null; noticeDays: number | null };
 }
 
 const T = {
@@ -146,6 +148,7 @@ export function buildSowContent(a: AssignmentFull, locale: string, previous?: So
       equityTerms: a.equityTerms,
     },
     changes: previous?.changes ?? [],
+    ...(previous?.ongoing ? { ongoing: previous.ongoing } : {}),
   };
 }
 
@@ -296,8 +299,21 @@ export async function renderSowPdf(opts: {
 
   w.heading(L("6. Pris, estimat og afregning", "6. Price, estimate and billing"));
   w.text(
-    `${L("Prismodel", "Pricing model")}: ${opts.pricingModel === "FIXED_MILESTONES" ? L("Fast pris med milepæle", "Fixed price with milestones") : L("Tid og materialer", "Time and materials")} · ${L("Afregning", "Billing")}: ${opts.billingCycle === "MILESTONE" ? L("pr. milepæl", "per milestone") : L("månedligt", "monthly")}`,
+    `${L("Prismodel", "Pricing model")}: ${opts.pricingModel === "FIXED_MILESTONES" ? L("Fast pris med milepæle", "Fixed price with milestones") : opts.pricingModel === "ONGOING" ? L("Løbende med loft", "Ongoing with a cap") : L("Tid og materialer", "Time and materials")} · ${L("Afregning", "Billing")}: ${opts.billingCycle === "MILESTONE" ? L("pr. milepæl", "per milestone") : L("månedligt", "monthly")}`,
   );
+  if (opts.pricingModel === "ONGOING") {
+    const o = c.ongoing;
+    w.text(
+      `${L("Loft", "Cap")}: ${o?.capHoursPerMonth != null ? `${formatNumber(o.capHoursPerMonth, opts.locale)} ${L("timer pr. måned for hele teamet", "hours per month for the whole team")}` : "–"} · ${L("Opsigelse", "Notice")}: ${o?.noticeDays != null ? `${o.noticeDays} ${L("dage", "days")}` : "–"}`,
+    );
+    w.text(
+      L(
+        "Aftalen løber og afregnes månedligt, til en af parterne opsiger den med det anførte varsel. Forbrug ud over loftet kræver en ændringsanmodning.",
+        "The agreement runs and is billed monthly until either party terminates it with the stated notice. Usage above the cap requires a change request.",
+      ),
+      { size: 9, color: [0.4, 0.4, 0.5] },
+    );
+  }
   w.text(
     `${L("Estimat", "Estimate")}: ${c.estimate.effortDays ? `${formatNumber(c.estimate.effortDays, opts.locale)} ${L("dage", "days")}` : "–"} · ${L("Budget", "Budget")}: ${money(c.estimate.budgetMin)} – ${money(c.estimate.budgetMax)}${c.estimate.contingencyPct ? ` (${L("inkl.", "incl.")} ${c.estimate.contingencyPct} % ${L("buffer", "contingency")})` : ""}`,
   );

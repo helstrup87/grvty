@@ -3,12 +3,14 @@ import { redirect } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { canApproveForClient, canManage, currentSowVersion, loadAssignment } from "@/lib/assignments";
+import { approvedSowVersion, canApproveForClient, canManage, currentSowVersion, isTeamMember, loadAssignment } from "@/lib/assignments";
+import { DEFAULT_NOTICE_DAYS, monthUsageHours, ongoingTermsOf } from "@/lib/ongoing";
 import { sowTexts, type SowContent } from "@/lib/sow";
 import { formatMoney, formatNumber, formatPct } from "@/lib/money";
 import { Badge, Card, Celebrate, Empty, Notice } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
-import { approveSow, generateSowDraft, rejectSow, saveSow, submitSow } from "../../sow-actions";
+import { OngoingUsage } from "@/components/ongoing-usage";
+import { approveSow, generateSowDraft, giveNotice, rejectSow, saveSow, submitSow } from "../../sow-actions";
 
 const statusTone = { DRAFT: "neutral", PENDING_APPROVAL: "amber", APPROVED: "green", SUPERSEDED: "neutral" } as const;
 
@@ -17,7 +19,7 @@ export default async function SowPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ edit?: string; error?: string; saved?: string; submitted?: string; approved?: string; cr?: string }>;
+  searchParams: Promise<{ edit?: string; error?: string; saved?: string; submitted?: string; approved?: string; cr?: string; notice?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -35,7 +37,14 @@ export default async function SowPage({
   const money = (x: unknown) => (x == null || x === "" ? "–" : formatMoney(x as string, a.currency, locale));
   const isOriginator = a.originatorId === user.id;
   const cr = v?.changeRequestId ? await db.changeRequest.findUnique({ where: { id: v.changeRequestId } }) : null;
-  const errorKeys = ["team", "pending", "client", "milestones", "forbidden", "hash", "state"];
+  const errorKeys = ["team", "pending", "client", "milestones", "ongoing", "forbidden", "hash", "state"];
+  const approved = approvedSowVersion(a);
+  const terms = ongoingTermsOf(approved);
+  const usage = terms ? await monthUsageHours(id, new Date()) : 0;
+  const noticeBy = a.noticeGivenById ? await db.user.findUnique({ where: { id: a.noticeGivenById } }) : null;
+  const canGiveNotice = Boolean(terms) && !a.noticeGivenAt && a.status === "ACTIVE" && (manage || canApproveForClient(user, a) || isTeamMember(user, a, true));
+  const fmtDate = (d: Date) => d.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const editTerms = content?.ongoing;
 
   return (
     <div className="space-y-6">
@@ -46,8 +55,39 @@ export default async function SowPage({
       {sp.submitted && <Notice tone="cyan">{t("submitted")}</Notice>}
       {sp.approved && <Notice tone="cyan">{t("approvalRecorded")}</Notice>}
       {sp.cr && <Notice tone="cyan">{t("crCreated")}</Notice>}
+      {sp.notice && <Notice tone="cyan">{t("ongoing.noticeGiven")}</Notice>}
       {sp.error && <Notice tone="pink">{t(`errors.${errorKeys.includes(sp.error) ? sp.error : "forbidden"}`)}</Notice>}
       <Notice tone="amber">{tx.disclaimer}</Notice>
+
+      {terms && (
+        <Card title={t("ongoing.title")}>
+          <div className="grid gap-4 text-sm sm:grid-cols-[1fr_auto] sm:items-end">
+            <div>
+              <p className="text-ink-3">
+                {t("ongoing.terms", { cap: formatNumber(terms.capHoursPerMonth ?? 0, locale), days: terms.noticeDays ?? DEFAULT_NOTICE_DAYS })}
+              </p>
+              {terms.capHoursPerMonth ? (
+                <div className="mt-3">
+                  <OngoingUsage usage={usage} cap={terms.capHoursPerMonth} locale={locale} labels={{ usage: t("ongoing.usage"), hours: t("ongoing.hours"), over: t("ongoing.over") }} />
+                </div>
+              ) : null}
+              {a.noticeGivenAt && a.endsAt && (
+                <p className="mt-3 text-ink">
+                  {t("ongoing.terminated", { by: noticeBy?.name ?? noticeBy?.email ?? "–", given: fmtDate(a.noticeGivenAt), ends: fmtDate(a.endsAt) })}
+                </p>
+              )}
+            </div>
+            {canGiveNotice && (
+              <form action={giveNotice}>
+                <input type="hidden" name="id" value={id} />
+                <SubmitButton className="btn-ghost" danger confirmTitle={t("ongoing.confirmTitle")} confirm={t("ongoing.confirm", { days: terms.noticeDays ?? DEFAULT_NOTICE_DAYS })}>
+                  {t("ongoing.giveNotice")}
+                </SubmitButton>
+              </form>
+            )}
+          </div>
+        </Card>
+      )}
 
       {!v && (
         <Card title={t("title")}>
@@ -116,9 +156,20 @@ export default async function SowPage({
                     <select name="pricingModel" defaultValue={v.pricingModel} className="input">
                       <option value="TIME_AND_MATERIALS">{t("pricing.TIME_AND_MATERIALS")}</option>
                       <option value="FIXED_MILESTONES">{t("pricing.FIXED_MILESTONES")}</option>
+                      <option value="ONGOING">{t("pricing.ONGOING")}</option>
                     </select>
                   </div>
-                  <div />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="label">{t("capHours")}</span>
+                      <input name="capHours" inputMode="decimal" defaultValue={editTerms?.capHoursPerMonth ?? ""} className="input" placeholder="10" />
+                    </div>
+                    <div>
+                      <span className="label">{t("noticeDays")}</span>
+                      <input name="noticeDays" inputMode="numeric" defaultValue={editTerms?.noticeDays ?? DEFAULT_NOTICE_DAYS} className="input" />
+                    </div>
+                    <p className="col-span-2 -mt-2 text-xs text-ink-4">{t("ongoingHint")}</p>
+                  </div>
                   <div>
                     <span className="label">{t("dependencies")}</span>
                     <textarea name="dependencies" rows={3} defaultValue={content.dependencies.join("\n")} className="input" />
@@ -207,6 +258,14 @@ export default async function SowPage({
                 <div>
                   <h3 className="label">{t("commercial")}</h3>
                   <p>{t(`pricing.${v.pricingModel}`)} · {t(`billing.${v.billingCycle}`)}</p>
+                  {v.pricingModel === "ONGOING" && (
+                    <p>
+                      {t("ongoing.terms", {
+                        cap: content.ongoing?.capHoursPerMonth != null ? formatNumber(content.ongoing.capHoursPerMonth, locale) : "–",
+                        days: content.ongoing?.noticeDays ?? "–",
+                      })}
+                    </p>
+                  )}
                   <p>{t("estimate")}: {content.estimate.effortDays ? `${formatNumber(content.estimate.effortDays, locale)} ${t("days")}` : "–"} · {money(content.estimate.budgetMin)} – {money(content.estimate.budgetMax)}</p>
                   <p className="mt-1 text-xs text-ink-3">{tx.feeText(formatPct(v.feeRate, locale))}</p>
                 </div>

@@ -8,6 +8,7 @@ import { audit } from "@/lib/audit";
 import { decideWeekCore } from "@/lib/approvals";
 import { notify } from "@/lib/notify";
 import { dec } from "@/lib/money";
+import { monthUsageHours, ongoingTermsOf, toHours } from "@/lib/ongoing";
 
 function s(formData: FormData, k: string) {
   return String(formData.get(k) ?? "").trim();
@@ -35,6 +36,11 @@ export async function logTime(formData: FormData) {
   const quantity = Number(s(formData, "quantity").replace(",", "."));
   const max = tm.rateUnit === "DAY" ? 1 : 24;
   if (Number.isNaN(date.getTime()) || !(quantity > 0) || quantity > max) redirect(`${ret}${ret.includes("?") ? "&" : "?"}error=quantity`);
+  // Opsagt løbende aftale: tid efter slutdatoen kan ikke registreres.
+  if (tm.assignment.endsAt && date > tm.assignment.endsAt) redirect(`${ret}${ret.includes("?") ? "&" : "?"}error=ended`);
+  const sowVersion = await db.sowVersion.findFirst({ where: { sow: { assignmentId }, status: "APPROVED" }, select: { pricingModel: true, content: true } });
+  const cap = ongoingTermsOf(sowVersion)?.capHoursPerMonth ?? null;
+  const before = cap ? await monthUsageHours(assignmentId, date) : 0;
   await db.timeEntry.create({
     data: {
       assignmentId,
@@ -46,6 +52,22 @@ export async function logTime(formData: FormData) {
       description: s(formData, "description").slice(0, 500) || null,
     },
   });
+  // Løbende med loft: advarsel, ikke spærring. Første registrering, der krydser loftet i måneden, giver besked til alle parter.
+  if (cap) {
+    const after = before + toHours(quantity, tm.rateUnit);
+    if (after > cap) {
+      if (before <= cap) {
+        const a = await db.assignment.findUniqueOrThrow({ where: { id: assignmentId }, include: { team: true } });
+        const month = date.toISOString().slice(0, 7);
+        await audit(user.id, "time.over_cap", "Assignment", assignmentId, { month, cap, hours: after });
+        await notify(await assignmentAudience(a, { originator: false }), "time.over_cap", {
+          da: { title: `Loftet er nået på ${a.reference}`, body: `${after.toLocaleString("da-DK")} af ${cap.toLocaleString("da-DK")} timer er registreret i ${month}. Større forbrug kræver en ændringsanmodning.` },
+          en: { title: `The cap has been reached on ${a.reference}`, body: `${after.toLocaleString("en-GB")} of ${cap.toLocaleString("en-GB")} hours are logged in ${month}. More usage requires a change request.` },
+        }, `/assignments/${assignmentId}/time`);
+      }
+      redirect(`${ret}${ret.includes("?") ? "&" : "?"}over=1`);
+    }
+  }
   redirect(ret);
 }
 

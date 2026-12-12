@@ -23,7 +23,7 @@ const statusBar = { DRAFT: "bg-line-2", SUBMITTED: "bg-warning", APPROVED: "bg-s
  * Tid: vælg uge og dag, se dagens poster som kort, registrér for den valgte dag og indsend ugen.
  * På mobil ligger "Indsend uge" fast over bundbjælken (DESIGN.md › Layout › Mobil).
  */
-export default async function TimePage({ searchParams }: { searchParams: Promise<{ week?: string; day?: string; error?: string }> }) {
+export default async function TimePage({ searchParams }: { searchParams: Promise<{ week?: string; day?: string; error?: string; over?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
   const t = await getTranslations("time");
@@ -63,7 +63,8 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
   return (
     <div>
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
-      {sp.error && <div className="mb-4"><Notice tone="pink">{t(`errors.${["team", "fixed", "quantity"].includes(sp.error) ? sp.error : "forbidden"}`)}</Notice></div>}
+      {sp.error && <div className="mb-4"><Notice tone="pink">{t(`errors.${["team", "fixed", "quantity", "ended"].includes(sp.error) ? sp.error : "forbidden"}`)}</Notice></div>}
+      {sp.over && <div className="mb-4"><Notice tone="amber">{t("overCap")}</Notice></div>}
 
       {memberships.length === 0 ? (
         <Empty>{t("noActive")}</Empty>

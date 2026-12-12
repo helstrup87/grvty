@@ -79,7 +79,7 @@ html{scroll-padding-top:24px}
   <div class="kpis">
     <div class="kpi k-b"><b>17</b><small>moduler bygget og i drift</small></div>
     <div class="kpi k-p"><b>1 + 3</b><small>delvist: daglige jobs, plus 3 moduler hvor AI venter på nøgle</small></div>
-    <div class="kpi k-m"><b>4 + 8</b><small>planlagte integrationer og funktioner</small></div>
+    <div class="kpi k-m"><b>4 + 9</b><small>planlagte integrationer og funktioner</small></div>
     <div class="kpi"><b>ca. 100–120 kr.</b><small>pr. måned i drift (plus domæne)</small></div>
   </div>
   <nav class="nav" aria-label="Sektioner"><a href="#tegning">Tegning</a><a href="#moduler">Moduler</a><a href="#mangler">Det der mangler</a><a href="#abonnementer">Tredjeparter og abonnementer</a><a href="#log">Ændringslog</a></nav>
@@ -161,6 +161,7 @@ html{scroll-padding-top:24px}
   <p class="lead" style="margin-top:0">Tegningen opdateres i samme commit som de ændringer, den beskriver. Nyeste øverst.</p>
   <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Dato</th><th>Ændring</th></tr></thead><tbody>
     <!-- LOG: tilføj nye rækker her, nyeste øverst -->
+    <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Kalenderen rettes, hvor man ser den: tryk på en dag i de fire uger på Overblik, og valget folder sig ud under ugen og gemmes med det samme (fortryd, nulstil, gør fast hver uge, ferie over flere dage). Ny tabel CalendarException til undtagelser fra den faste uge. Ugens tjek fredag til søndag ("Ser næste uge rigtig ud?") kan slås fra. Køberne ser på profilen, hvornår kalenderen sidst er bekræftet. Google- og Microsoft-kalender er tilføjet som planlagt.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Automatisk afslutning: opsagte løbende aftaler og timebanker lukkes som afsluttet dagen efter slutdatoen, når al tid er indsendt og godkendt. Alle parter får besked og bliver bedt om feedback. Køres i det daglige job og, indtil det er sat op, når en deltager åbner opgaven. Sidste fakturagrundlag laves som normalt.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Timebank: ny prismodel i SoW'en med en fast ramme i timer pr. måned (klippekort). Tid ud over rammen kan ikke registreres, og en større ramme kræver en ændringsanmodning, som køberen godkender. Visning af timer tilbage, besked til parterne, når rammen er brugt, og månedlig fakturering af registreret tid. Ingen forudbetaling.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Lyst tema: efter login kan man vælge Mørk (standard), Lys eller Følg system under Konto › Udseende og i Mere-arket på mobil. Valget gemmes på brugeren. Forside, login og e-mails er altid mørke.</td></tr>
@@ -188,7 +189,7 @@ const mods=[
  [['Login og 2FA'],'b',0,'Login-link på mail eller valgfri adgangskode (scrypt, låsning efter 5 forsøg, nulstilling pr. mail), tofaktor (TOTP), roller og sessioner. Google/Microsoft-login er kodet, men ikke slået til.','Login og sikkerhed'],
  [['Invitation og','optagelse'],'b',0,'Invitationer, ansøgning og admin-godkendelse af nye medlemmer.','Invitation og optagelse'],
  [['Onboarding','og profil'],'b',1,'CV-upload, AI-analyse og AI-interview, profil med kildemarkering, certificeringer.','Onboarding og profil'],
- [['Vilkår og','kalender'],'b',0,'"Din tid, dine vilkår": dagsfliser, pris, kontraktlængde, synlighed og 4-ugers kalender.','Vilkår og kalender'],
+ [['Vilkår og','kalender'],'b',0,'"Din tid, dine vilkår": dagsfliser, pris, kontraktlængde og synlighed. 4-ugers kalender, hvor man retter dagen på Overblik (undtagelser oven på den faste uge, ferie over flere dage), og ugens tjek fredag til søndag. Køberne ser, hvornår kalenderen sidst er bekræftet, og matching ser dage, man ikke er tilgængelig.','Vilkår og kalender'],
  [['Opgaver og','scoping'],'b',1,'Opret opgave, AI-scoping af leverancer, varighed og budget, publicering.','Opgaver og AI-scoping'],
  [['SoW, PDF og','ændringer'],'b',0,'Statement of Work med versioner, låst godkendelse (hash), PDF og change requests. Fire prismodeller: tid og materialer, fast pris med milepæle, løbende med loft (advarsel) og timebank med fast ramme (spærring) i timer pr. måned, begge med opsigelse og varsel.','SoW og ændringer'],
  [['Matching og','opgavetavle'],'b',1,'AI- og nøgleordsmatching med score, opgavetavle for konsulenter.','Matching og opgavetavle'],
@@ -245,6 +246,7 @@ const road=[
  ['Betaling (Stripe Connect)','Automatiske udbetalinger til konsulentselskaber.'],
  ['Faktureringsagent','En agent kontrollerer fakturagrundlaget mod godkendt tid, SoW og satser, afstemmer konti og forbereder udbetalinger til konsulenterne. Et menneske godkender, før penge flyttes. Bygger på regnskab og Stripe Connect.'],
  ['E-signatur og MitID','Send den låste SoW-PDF til signering, og log ind med MitID.'],
+ ['Google- og Microsoft-kalender','Læs kun optaget/ledig: forslag i ugens tjek og ved ferie. Bygger på Google- og Microsoft-login.'],
  ['Trappe-gebyr, mødebooking og LinkedIn-import','Fx 2 % over 1,5 mio., kalenderlink i tråde, profilimport med tilladelse.'],
  ['UI-runde 2','10 fund: forklaring af fagord, fejlbeskeder, én samlet AI-advarsel, datavisualisering og formularer på mobil.'],
  ['Automatiske browsertests i CI','Playwright-testsuite for de vigtigste forløb.'],

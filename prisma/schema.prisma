@@ -290,6 +290,9 @@ model ConsultantProfile {
   locations        WorkLocation[]
   compensation     CompensationPreference @default(CASH_ONLY)
   equityDaysPerWeek Int?
+  // Ugens tjek: hvornår sælgeren sidst bekræftede næste uge, og om tjekket vises
+  calendarConfirmedAt DateTime?
+  weekCheck           Boolean   @default(true)
 
   cvFileId String?
 
@@ -298,6 +301,23 @@ model ConsultantProfile {
 
   user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   certifications Certification[]
+  calendarExceptions CalendarException[]
+}
+
+/// En undtagelse fra den faste uge på én dato (ferie, en ekstra fridag, en byttet dag).
+/// role: CONSULTING | FRACTIONAL | STARTUP | FREE | OFF (ikke tilgængelig).
+model CalendarException {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime @db.Date
+  role      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile ConsultantProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([date])
 }
 
 model Certification {

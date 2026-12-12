@@ -46,8 +46,16 @@ export function weekPattern(p: Pick<ConsultantProfile, "weekPattern">): Record<s
  * Anonymised description used for AI matching and for anonymous display.
  * Never contains name, e-mail or employer names typed by the user in the summary.
  */
-export function anonymisedProfileText(p: ConsultantProfile & { certifications?: { name: string; verified: boolean }[] }) {
+export function anonymisedProfileText(
+  p: ConsultantProfile & { certifications?: { name: string; verified: boolean }[]; calendarExceptions?: { date: Date; role: string }[] },
+) {
   const wp = weekPattern(p);
+  // Kommende dage, hvor sælgeren har meldt sig ikke tilgængelig (kalenderundtagelser).
+  const offDays = (p.calendarExceptions ?? [])
+    .filter((e) => e.role === "OFF")
+    .map((e) => e.date.toISOString().slice(0, 10))
+    .sort()
+    .slice(0, 20);
   const consultingDays = Object.values(wp).filter((d) => d === "CONSULTING" || d === "FRACTIONAL").length;
   return [
     p.headline && `Headline: ${p.headline}`,
@@ -59,6 +67,7 @@ export function anonymisedProfileText(p: ConsultantProfile & { certifications?: 
     p.ambitions && `Ambitions: ${p.ambitions}`,
     p.certifications?.length && `Certifications: ${p.certifications.map((c) => c.name + (c.verified ? " (verified)" : "")).join(", ")}`,
     `Availability: ${consultingDays || "?"} days/week for consulting${p.availableFrom ? `, from ${p.availableFrom.toISOString().slice(0, 10)}` : ""}${p.unavailableMonths.length ? `, not available in months ${p.unavailableMonths.join(",")}` : ""}`,
+    offDays.length && `Not available on: ${offDays.join(", ")}`,
     p.dayRate && `Day rate: ${p.dayRate} ${p.currency}`,
     p.hourlyRate && `Hourly rate: ${p.hourlyRate} ${p.currency}`,
     p.locations.length && `Locations: ${p.locations.join(", ")}`,

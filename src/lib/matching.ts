@@ -17,7 +17,10 @@ export async function matchableProfiles(excludeUserIds: string[] = []) {
       status: "APPROVED",
       user: { status: "APPROVED", deletedAt: null, id: { notIn: excludeUserIds } },
     },
-    include: { certifications: true },
+    include: {
+      certifications: true,
+      calendarExceptions: { where: { role: "OFF", date: { gte: new Date(), lt: new Date(Date.now() + 90 * 86400000) } }, orderBy: { date: "asc" } },
+    },
     take: 200,
   });
 }

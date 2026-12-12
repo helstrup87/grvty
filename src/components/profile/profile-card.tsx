@@ -3,6 +3,7 @@ import type { Certification, ConsultantProfile } from "@prisma/client";
 import { Badge, ProvenanceBadge } from "@/components/ui";
 import { sources, weekPattern, WEEKDAYS } from "@/lib/profile";
 import { formatMoney } from "@/lib/money";
+import { daysSince } from "@/lib/calendar";
 
 export async function ProfileCard({
   profile,
@@ -89,6 +90,9 @@ export async function ProfileCard({
             {profile.unavailableMonths.length > 0 &&
               ` · ${t("unavailableMonths")}: ${profile.unavailableMonths.map((m) => t(`months.${m}`)).join(", ")}`}
           </div>
+          {profile.calendarConfirmedAt && (
+            <div className="mt-1 text-xs text-ink-3">{t("calendarConfirmed", { n: daysSince(profile.calendarConfirmedAt) ?? 0 })}</div>
+          )}
         </Row>
         {(profile.dayRate || profile.hourlyRate) && (
           <Row label={t("rates")} field="dayRate">

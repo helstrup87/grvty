@@ -4,18 +4,19 @@ import { ArrowRight, ChevronRight, Coins } from "lucide-react";
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/session";
 import { consultantNextSteps, weekLabel } from "@/lib/next-steps";
-import { consultantCalendar } from "@/lib/calendar";
+import { consultantCalendar, daysSince, weekCheckDue } from "@/lib/calendar";
 import { lifecycleFor } from "@/lib/lifecycle-data";
 import { weekPattern, WEEKDAYS } from "@/lib/profile";
 import { dec, formatMoney } from "@/lib/money";
 import { Badge, Card, Celebrate, Empty, PageHeader } from "@/components/ui";
 import { NextStepRow } from "@/components/ds/next-step";
-import { WeekCalendar } from "@/components/ds/week-calendar";
+import { WeekCalendar, editorWeeks } from "@/components/ds/week-calendar";
 import { WeekStrip } from "@/components/ds/week-strip";
 import { AssignmentCard } from "./assignment-card";
+import { WeekCheck } from "./week-check";
 import { greeting } from "./greeting";
 
-export async function ConsultantOverview({ user }: { user: CurrentUser }) {
+export async function ConsultantOverview({ user, day }: { user: CurrentUser; day?: string }) {
   const t = await getTranslations("dash");
   const locale = await getLocale();
   const kr = (v: unknown) => formatMoney(dec(v as string).toFixed(0), "DKK", locale).replace(/,00/, "");
@@ -52,6 +53,14 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
   const showEquity = profile?.compensation === "CASH_AND_EQUITY" || Boolean(equityTeam);
   // På mobil foldes Penge til én linje, når der intet er at vise.
   const moneyEmpty = !showEquity && [net, referral, paid, pending].every((v) => v.isZero());
+  // Kalenderen rettes, hvor man ser den. Ugens tjek spørger fredag til søndag til næste uge.
+  const edit = {
+    initialDay: day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined,
+    confirmedDays: daysSince(profile?.calendarConfirmedAt ?? null),
+    weekCheck: profile?.weekCheck ?? true,
+    hasClients: team.some((x) => x.assignment.status === "ACTIVE"),
+  };
+  const check = profile?.status === "APPROVED" && profile.weekCheck && weekCheckDue(profile.calendarConfirmedAt) && calendar[1] ? (await editorWeeks([calendar[1]]))[0] : null;
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:gap-5 lg:grid-cols-[1.5fr_1fr]">
@@ -76,6 +85,12 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
         )}
       </div>
 
+      {check && (
+        <div className="max-sm:order-1 lg:col-span-2">
+          <WeekCheck week={check.label} days={check.days.map((d) => ({ key: d.key, kind: d.kind, text: d.short, head: d.head, exception: d.exception }))} editHref={`/dashboard?day=${check.key}`} />
+        </div>
+      )}
+
       <Card
         className="min-w-0 max-sm:order-1 sm:hidden"
         title={t("nextFourWeeks")}
@@ -85,7 +100,7 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
           </Link>
         }
       >
-        <WeekStrip weeks={calendar} />
+        <WeekStrip weeks={calendar} {...edit} />
       </Card>
 
       <Card
@@ -168,7 +183,7 @@ export async function ConsultantOverview({ user }: { user: CurrentUser }) {
           </>
         }
       >
-        <WeekCalendar weeks={calendar} />
+        <WeekCalendar weeks={calendar} {...edit} />
       </Card>
 
       <Card

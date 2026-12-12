@@ -47,7 +47,11 @@ export function weekPattern(p: Pick<ConsultantProfile, "weekPattern">): Record<s
  * Never contains name, e-mail or employer names typed by the user in the summary.
  */
 export function anonymisedProfileText(
-  p: ConsultantProfile & { certifications?: { name: string; verified: boolean }[]; calendarExceptions?: { date: Date; role: string }[] },
+  p: ConsultantProfile & {
+    certifications?: { name: string; verified: boolean }[];
+    calendarExceptions?: { date: Date; role: string }[];
+    experiences?: { title: string; results: string[]; confirmed: boolean }[];
+  },
 ) {
   const wp = weekPattern(p);
   // Kommende dage, hvor sælgeren har meldt sig ikke tilgængelig (kalenderundtagelser).
@@ -61,6 +65,11 @@ export function anonymisedProfileText(
     p.headline && `Headline: ${p.headline}`,
     p.yearsExperience != null && `Experience: ${p.yearsExperience} years`,
     p.capabilities.length && `Capabilities: ${p.capabilities.join(", ")}`,
+    // Bekræftede roller uden arbejdsgivernavne (anonymiseret); AI-udkast indgår ikke.
+    ...(p.experiences ?? [])
+      .filter((e) => e.confirmed)
+      .slice(0, 8)
+      .map((e) => `Role: ${e.title}${e.results.length ? `. Results: ${e.results.slice(0, 3).join("; ")}` : ""}`),
     p.industries.length && `Industries: ${p.industries.join(", ")}`,
     p.responsibilities && `Responsibilities: ${p.responsibilities}`,
     p.preferredWork && `Preferred work: ${p.preferredWork}`,

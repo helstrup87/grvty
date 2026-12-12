@@ -297,6 +297,11 @@ model ConsultantProfile {
   calendarFeedToken   String?   @unique
 
   cvFileId String?
+  // CV-byggeren: op til 5 kompetencer, der vises først for køberen (skal også stå i capabilities)
+  topSkills String[]
+  // AI-udkast, som sælgeren endnu ikke har bekræftet: { headline, summary, industries, education,
+  // languages, yearsExperience, responsibilities, skills }. Vises aldrig for andre og bruges ikke i matching.
+  cvDraft   Json     @default("{}")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -304,6 +309,29 @@ model ConsultantProfile {
   user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   certifications Certification[]
   calendarExceptions CalendarException[]
+  experiences    ProfileExperience[]
+}
+
+/// En rolle i CV'et. Kun bekræftede roller vises for andre og bruges i matching.
+model ProfileExperience {
+  id           String    @id @default(cuid())
+  profileId    String
+  title        String
+  organisation String?
+  startDate    DateTime? @db.Date // første dag i måneden
+  endDate      DateTime? @db.Date // null = nuværende rolle
+  description  String?   @db.Text
+  results      String[]
+  isCase       Boolean   @default(false)
+  source       String    @default("SELF") // AI | SELF | LINKEDIN
+  confirmed    Boolean   @default(false)
+  sortOrder    Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  profile ConsultantProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
 }
 
 /// En undtagelse fra den faste uge på én dato (ferie, en ekstra fridag, en byttet dag).

@@ -1,9 +1,11 @@
 import { getTranslations, getLocale } from "next-intl/server";
-import type { Certification, ConsultantProfile } from "@prisma/client";
+import type { Certification, ConsultantProfile, ProfileExperience } from "@prisma/client";
 import { Badge, ProvenanceBadge } from "@/components/ui";
 import { sources, weekPattern, WEEKDAYS } from "@/lib/profile";
 import { formatMoney } from "@/lib/money";
 import { daysSince } from "@/lib/calendar";
+import { orderedSkills } from "@/lib/cv";
+import { formatPeriod, sortExperiences } from "@/components/cv/role-timeline";
 
 export async function ProfileCard({
   profile,
@@ -11,7 +13,7 @@ export async function ProfileCard({
   anonymous = false,
   reputation,
 }: {
-  profile: ConsultantProfile & { certifications: Certification[] };
+  profile: ConsultantProfile & { certifications: Certification[]; experiences?: ProfileExperience[] };
   name: string | null;
   anonymous?: boolean;
   reputation?: { completed: number; avgRating: number | null; ratings: number };
@@ -22,6 +24,11 @@ export async function ProfileCard({
   const src = sources(profile);
   const labels = { VERIFIED: tc("provenance.VERIFIED"), AI: tc("provenance.AI"), SELF: tc("provenance.SELF") };
   const wp = weekPattern(profile);
+  // Kun bekræftede roller; cases først. AI-udkast (cvDraft) vises aldrig her.
+  const roles = sortExperiences((profile.experiences ?? []).filter((e) => e.confirmed));
+  const shownRoles = [...roles.filter((r) => r.isCase), ...roles.filter((r) => !r.isCase)];
+  const { top, rest } = orderedSkills(profile);
+  const periods = await Promise.all(shownRoles.map((r) => formatPeriod(r, t("experienceNow"))));
   const Row = ({ label, field, children }: { label: string; field?: string; children: React.ReactNode }) => (
     <div className="grid gap-1 border-b border-line py-3 sm:grid-cols-[180px_1fr_auto] sm:gap-4">
       <div className="text-xs uppercase tracking-wider text-ink-3">{label}</div>
@@ -48,11 +55,32 @@ export async function ProfileCard({
             {profile.yearsExperience} {t("years")}
           </Row>
         )}
+        {shownRoles.length > 0 && (
+          <Row label={t("experience")}>
+            <ul className="space-y-3">
+              {shownRoles.map((r, i) => (
+                <li key={r.id}>
+                  <span className="font-semibold text-ink">{r.title}</span>
+                  {r.isCase && <Badge tone="cyan" className="ml-2">{t("experienceCase")}</Badge>}
+                  <span className="block text-xs text-ink-4">{[!anonymous && r.organisation, periods[i]].filter(Boolean).join(" · ")}</span>
+                  {r.description && <span className="mt-0.5 block">{r.description}</span>}
+                  {r.results.length > 0 && (
+                    <ul className="mt-1 list-disc pl-4">
+                      {r.results.map((x, j) => (
+                        <li key={j}>{x}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Row>
+        )}
         {profile.capabilities.length > 0 && (
           <Row label={t("capabilities")} field="capabilities">
             <div className="flex flex-wrap gap-1.5">
-              {profile.capabilities.map((c) => (
-                <Badge key={c} tone="violet">{c}</Badge>
+              {[...top, ...rest].map((c) => (
+                <Badge key={c} tone={top.includes(c) ? "violet" : "neutral"}>{c}</Badge>
               ))}
             </div>
           </Row>

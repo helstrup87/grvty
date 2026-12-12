@@ -93,6 +93,18 @@ export const CvProfileSchema = z.object({
   education: z.string().describe("Degrees and education, one line each"),
   certifications: z.array(z.object({ name: z.string(), issuer: z.string() })),
   languages: z.array(z.string()),
+  experiences: z
+    .array(
+      z.object({
+        title: z.string().describe("Role title"),
+        organisation: z.string().describe("Employer or client, empty string if unknown"),
+        start: z.string().describe("Start month as YYYY-MM, empty string if unknown"),
+        end: z.string().describe("End month as YYYY-MM, empty string if it is the current role or unknown"),
+        description: z.string().describe("1-2 sentences on scope and responsibility"),
+        results: z.array(z.string()).describe("Concrete, measurable results stated in the CV for this role, max 4. Empty if none are stated"),
+      }),
+    )
+    .describe("Roles, newest first, max 12"),
 });
 export type CvProfile = z.infer<typeof CvProfileSchema>;
 
@@ -101,10 +113,11 @@ export async function analyseCv(
   locale: string,
 ): Promise<CvProfile> {
   const system = `You extract a structured professional profile from a CV for Grvty, an exchange for senior independent professionals.
-Only use information present in the CV – never invent employers, degrees or certifications. When unsure, leave fields empty.
+Only use information present in the CV – never invent employers, degrees, results or certifications. When unsure, leave fields empty.
+Results must be stated in the CV; do not turn responsibilities into results.
 Write all free-text fields in ${languageName(locale)}.`;
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
-  if (file.mimeType === "application/pdf") {
+  if (file.mimeType === "application/pdf" && file.data.length > 0) {
     content.push({
       type: "document",
       source: { type: "base64", media_type: "application/pdf", data: file.data.toString("base64") },
@@ -117,54 +130,21 @@ Write all free-text fields in ${languageName(locale)}.`;
 }
 
 // ─────────────────────────────────────────────────────────────
-// 2. Consultant AI interview
+// 2. CV-byggeren: overskrift og resumé skrevet om ud fra bekræftede data
 // ─────────────────────────────────────────────────────────────
 
-export function profileInterviewSystem(locale: string, profileContext: string) {
-  return `You are Grvty's onboarding interviewer. Grvty is an exchange that gives independent senior professionals freedom to design their working life.
-Interview the professional in ${languageName(locale)} to understand what they want next – not just their past.
-Cover, one question at a time and in a warm, concise tone:
-1. Which work gave them the most energy recently
-2. What they want to do next (type of assignments, industries)
-3. Availability (days per week, from when, months they are not available)
-4. Rates (day and/or hourly rate) and preferred contract length
-5. Location preferences (remote, hybrid, on-site)
-6. Whether they are open to equity-based or hybrid work with startups, and how much time
-Ask ONE short question per message. Reference what you already know from their CV instead of asking again.
-After you have covered the topics (usually 6-8 questions), tell them they can now press "Create profile draft".
-Never promise work or income. Do not ask for sensitive personal data (health, religion, etc.).
-
-What we already know from the CV:
-${profileContext}`;
-}
-
-export async function profileInterviewTurn(locale: string, profileContext: string, turns: ChatTurn[]) {
-  return chat(profileInterviewSystem(locale, profileContext), turns, "low");
-}
-
-export const InterviewProfileSchema = z.object({
-  ambitions: z.string().describe("What the person wants next, 2-4 sentences"),
-  preferredWork: z.string().describe("Preferred types of assignments, 1-3 sentences"),
-  summary: z.string().describe("Short summary of the interview, 2-4 sentences"),
-  daysPerWeek: z.number().int().describe("Preferred working days per week for consulting, 0 if unknown"),
-  availableFrom: z.string().describe("ISO date (YYYY-MM-DD) they are available from, empty if unknown"),
-  unavailableMonths: z.array(z.number().int()).describe("Months (1-12) they are not available"),
-  dayRate: z.number().describe("Day rate in DKK, 0 if unknown"),
-  hourlyRate: z.number().describe("Hourly rate in DKK, 0 if unknown"),
-  contractLength: z.enum(["UP_TO_3_MONTHS", "FROM_3_TO_6_MONTHS", "OVER_6_MONTHS", "ANY"]),
-  locations: z.array(z.enum(["REMOTE", "HYBRID", "ON_SITE"])),
-  openToEquity: z.boolean(),
-  equityDaysPerWeek: z.number().int().describe("Days per week for equity work, 0 if none"),
+export const ProfileIntroSchema = z.object({
+  headline: z.string().describe("Short professional headline, max 80 characters"),
+  summary: z.string().describe("3-5 sentences in first person: what they take responsibility for, for whom, and with which results"),
 });
-export type InterviewProfile = z.infer<typeof InterviewProfileSchema>;
 
-export async function summariseProfileInterview(locale: string, turns: ChatTurn[]) {
-  const transcript = turns.map((t) => `${t.role === "user" ? "Professional" : "Interviewer"}: ${t.content}`).join("\n");
+export async function draftProfileIntro(locale: string, context: string) {
   return structured(
-    InterviewProfileSchema,
-    `Extract the professional's stated preferences from an onboarding interview. Only use what was actually said. Write free text in ${languageName(locale)}.`,
-    `<transcript>\n${transcript}\n</transcript>`,
-    "medium",
+    ProfileIntroSchema,
+    `You write the headline and summary for a senior independent professional's profile on Grvty, an exchange where companies find interim and fractional talent.
+Only use the facts given – never invent employers, numbers or results. Be concrete and plain, no buzzwords. Write in ${languageName(locale)}.`,
+    `<profile>\n${context}\n</profile>`,
+    "low",
   );
 }
 

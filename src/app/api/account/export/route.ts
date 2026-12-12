@@ -12,7 +12,7 @@ export async function GET() {
     select: {
       id: true, name: true, email: true, locale: true, accountType: true, status: true, createdAt: true, applicationMessage: true,
       memberships: { select: { roles: true, organization: { select: { name: true, cvr: true, type: true } } } },
-      profile: { include: { certifications: true } },
+      profile: { include: { certifications: true, experiences: true } },
       files: { select: { filename: true, mimeType: true, size: true, purpose: true, createdAt: true } },
       aiConversations: { select: { kind: true, messages: true, result: true, createdAt: true } },
       matches: { select: { assignmentId: true, searchId: true, status: true, score: true, rationale: true, createdAt: true } },

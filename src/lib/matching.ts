@@ -9,7 +9,7 @@ import { env } from "./env";
 import { rankCandidates } from "./ai";
 import { anonymisedProfileText } from "./profile";
 
-type Profile = ConsultantProfile & { certifications: Certification[] };
+type Profile = ConsultantProfile & { certifications: Certification[]; experiences?: { title: string; results: string[]; confirmed: boolean }[] };
 
 export async function matchableProfiles(excludeUserIds: string[] = []) {
   return db.consultantProfile.findMany({
@@ -19,6 +19,7 @@ export async function matchableProfiles(excludeUserIds: string[] = []) {
     },
     include: {
       certifications: true,
+      experiences: { where: { confirmed: true }, select: { title: true, results: true, confirmed: true } },
       calendarExceptions: { where: { role: "OFF", date: { gte: new Date(), lt: new Date(Date.now() + 90 * 86400000) } }, orderBy: { date: "asc" } },
     },
     take: 200,

@@ -15,7 +15,7 @@ export default async function ConsultantPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   const user = await requireUser();
   const t = await getTranslations("consultants");
-  const u = await db.user.findUnique({ where: { id }, include: { profile: { include: { certifications: true } } } });
+  const u = await db.user.findUnique({ where: { id }, include: { profile: { include: { certifications: true, experiences: { where: { confirmed: true } } } } } });
   if (!u?.profile) notFound();
   const orgIds = user.memberships.map((m) => m.organizationId);
   let allowed = user.isAdmin || u.id === user.id || (u.profile.status === "APPROVED" && u.profile.visibility === "PUBLIC");

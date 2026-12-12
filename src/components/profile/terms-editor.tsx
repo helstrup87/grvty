@@ -194,7 +194,8 @@ export function TermsEditor({
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        {/* Side om side når der er plads, ellers under hinanden: segmenterne må aldrig overlappe */}
+        <div className="flex flex-wrap gap-x-8 gap-y-5">
           <div>
             <div className="mb-2.5 text-[12.5px] font-semibold text-ink-3">{t("contract")}</div>
             <div className="inline-flex gap-0.5 rounded-full border border-line-2 p-[3px]" role="radiogroup">

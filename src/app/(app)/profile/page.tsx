@@ -8,7 +8,6 @@ import { reputationFor } from "@/lib/reputation";
 import { Badge, Card, Notice, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { ProfileCard } from "@/components/profile/profile-card";
-import { ProfileDetailsForm } from "@/components/profile/profile-forms";
 import { TermsEditorServer } from "@/components/profile/terms-editor-server";
 import { addCertification, approveProfile, removeCertification, unpublishProfile } from "../onboarding/actions";
 
@@ -19,7 +18,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const tc = await getTranslations("common");
   const { edit, approved } = await searchParams;
   const base = await ensureProfile(user.id);
-  const profile = await db.consultantProfile.findUniqueOrThrow({ where: { id: base.id }, include: { certifications: true } });
+  const profile = await db.consultantProfile.findUniqueOrThrow({ where: { id: base.id }, include: { certifications: true, experiences: true } });
   const reputation = await reputationFor(user.id);
   if (edit === "terms") {
     const tt = await getTranslations("onboarding");
@@ -38,17 +37,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         subtitle={t("subtitle")}
         actions={
           <>
-            <a href="/profile?edit=details" className="btn-secondary">{t("editDetails")}</a>
+            <a href="/onboarding?step=cv" className="btn-secondary">{t("editDetails")}</a>
             <a href="/profile?edit=terms" className="btn-secondary">{t("editTerms")}</a>
           </>
         }
       />
       {approved && <Notice tone="cyan">{t("approvedNotice")}</Notice>}
-      {edit === "details" && (
-        <Card title={t("editDetails")}>
-          <ProfileDetailsForm profile={profile} name={user.name ?? ""} returnTo="/profile" />
-        </Card>
-      )}
       <ProfileCard profile={profile} name={user.name} reputation={reputation} />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">

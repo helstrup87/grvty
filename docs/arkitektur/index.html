@@ -161,6 +161,7 @@ html{scroll-padding-top:24px}
   <p class="lead" style="margin-top:0">Tegningen opdateres i samme commit som de ændringer, den beskriver. Nyeste øverst.</p>
   <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Dato</th><th>Ændring</th></tr></thead><tbody>
     <!-- LOG: tilføj nye rækker her, nyeste øverst -->
+    <tr><td style="white-space:nowrap">12. dec. 2026</td><td>CV-bygger erstatter upload, udkast og AI-interview i onboarding: fire trin (Start, Dit CV, Vilkår, Godkend). LinkedIn-import via Gem som PDF eller LinkedIns dataeksport (zip læses i hukommelsen uden AI og gemmes ikke). Ny tabel ProfileExperience (roller med resultater og cases) og felterne topSkills og cvDraft på profilen. AI-forslag gemmes som udkast og vises hverken for købere eller i matching, før sælgeren har bekræftet dem. Matching bruger bekræftede roller uden arbejdsgivernavne. Godkend kræver nu bekræftet overskrift og resumé, mindst én rolle, tre kompetencer og vilkår. LinkedIn-import er fjernet fra de planlagte punkter.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Kalender-abonnement: sælgeren kan abonnere på sin Grvty-kalender i Google Kalender, Apple Kalender eller Outlook via et hemmeligt iCal-link (26 uger frem, opdateres cirka hver time). Linket kan skiftes eller stoppes. Nyt felt calendarFeedToken på profilen og et offentligt endpoint /api/calendar/&lt;token&gt;.ics uden login.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Kalenderen rettes, hvor man ser den: tryk på en dag i de fire uger på Overblik, og valget folder sig ud under ugen og gemmes med det samme (fortryd, nulstil, gør fast hver uge, ferie over flere dage). Ny tabel CalendarException til undtagelser fra den faste uge. Ugens tjek fredag til søndag ("Ser næste uge rigtig ud?") kan slås fra. Køberne ser på profilen, hvornår kalenderen sidst er bekræftet. Google- og Microsoft-kalender er tilføjet som planlagt.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Automatisk afslutning: opsagte løbende aftaler og timebanker lukkes som afsluttet dagen efter slutdatoen, når al tid er indsendt og godkendt. Alle parter får besked og bliver bedt om feedback. Køres i det daglige job og, indtil det er sat op, når en deltager åbner opgaven. Sidste fakturagrundlag laves som normalt.</td></tr>
@@ -189,7 +190,7 @@ document.getElementById('users').innerHTML=users.map((u,i)=>`<rect class="usr" x
 const mods=[
  [['Login og 2FA'],'b',0,'Login-link på mail eller valgfri adgangskode (scrypt, låsning efter 5 forsøg, nulstilling pr. mail), tofaktor (TOTP), roller og sessioner. Google/Microsoft-login er kodet, men ikke slået til.','Login og sikkerhed'],
  [['Invitation og','optagelse'],'b',0,'Invitationer, ansøgning og admin-godkendelse af nye medlemmer.','Invitation og optagelse'],
- [['Onboarding','og profil'],'b',1,'CV-upload, AI-analyse og AI-interview, profil med kildemarkering, certificeringer.','Onboarding og profil'],
+ [['Onboarding','og profil'],'b',1,'CV-bygger: start fra CV (PDF/Word), LinkedIn (Gem som PDF eller dataeksport som zip, læst uden AI), indsat tekst eller fra bunden. Roller med resultater og cases, top 5-kompetencer, styrkemåler og køberens forhåndsvisning. AI-forslag er udkast, til sælgeren bekræfter dem. Godkend med tjekliste. Certificeringer.','Onboarding og profil'],
  [['Vilkår og','kalender'],'b',0,'"Din tid, dine vilkår": dagsfliser, pris, kontraktlængde og synlighed. 4-ugers kalender, hvor man retter dagen på Overblik (undtagelser oven på den faste uge, ferie over flere dage), ugens tjek fredag til søndag og et kalender-abonnement (iCal-link til Google, Apple og Outlook). Køberne ser, hvornår kalenderen sidst er bekræftet, og matching ser dage, man ikke er tilgængelig.','Vilkår og kalender'],
  [['Opgaver og','scoping'],'b',1,'Opret opgave, AI-scoping af leverancer, varighed og budget, publicering.','Opgaver og AI-scoping'],
  [['SoW, PDF og','ændringer'],'b',0,'Statement of Work med versioner, låst godkendelse (hash), PDF og change requests. Fire prismodeller: tid og materialer, fast pris med milepæle, løbende med loft (advarsel) og timebank med fast ramme (spærring) i timer pr. måned, begge med opsigelse og varsel.','SoW og ændringer'],
@@ -248,7 +249,7 @@ const road=[
  ['Faktureringsagent','En agent kontrollerer fakturagrundlaget mod godkendt tid, SoW og satser, afstemmer konti og forbereder udbetalinger til konsulenterne. Et menneske godkender, før penge flyttes. Bygger på regnskab og Stripe Connect.'],
  ['E-signatur og MitID','Send den låste SoW-PDF til signering, og log ind med MitID.'],
  ['Google- og Microsoft-kalender (læse)','Abonnementet ud af Grvty er bygget. Næste skridt er at læse optaget/ledig ind: forslag i ugens tjek og ved ferie. Bygger på Google- og Microsoft-login.'],
- ['Trappe-gebyr, mødebooking og LinkedIn-import','Fx 2 % over 1,5 mio., kalenderlink i tråde, profilimport med tilladelse.'],
+ ['Trappe-gebyr og mødebooking','Fx 2 % over 1,5 mio., kalenderlink i tråde.'],
  ['UI-runde 2','10 fund: forklaring af fagord, fejlbeskeder, én samlet AI-advarsel, datavisualisering og formularer på mobil.'],
  ['Automatiske browsertests i CI','Playwright-testsuite for de vigtigste forløb.'],
  ['Fase 2 og 3','Rigere omdømme, AI-forslag til teams, mail-digest fra søgeagenter, equity-partnere, investor-økosystem og flere valutaer.'],
@@ -264,7 +265,7 @@ const subs=[
  ['One.com','Domænet grvty.dk og DNS','Domæneabonnement','årligt, se faktura','a'],
  ['Punktum dk','Registrering af .dk (via One.com)','Indeholdt','0 kr.','a'],
  ['GitHub','Kode, automatiske tests og daglige jobs','Free','0 kr.','p'],
- ['Anthropic API','AI: CV, interview, scoping, matching','Betaling pr. brug','afhænger af brug','n'],
+ ['Anthropic API','AI: CV-læsning, resumé, scoping, matching','Betaling pr. brug','afhænger af brug','n'],
  ['Google og Microsoft','Login med eksisterende konto','Gratis','0 kr.','n'],
  ['e-conomic / Dinero','Regnskab','Ikke valgt','–','f'],
  ['Stripe Connect','Udbetalinger','Gebyr pr. transaktion','–','f'],

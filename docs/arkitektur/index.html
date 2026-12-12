@@ -79,7 +79,7 @@ html{scroll-padding-top:24px}
   <div class="kpis">
     <div class="kpi k-b"><b>17</b><small>moduler bygget og i drift</small></div>
     <div class="kpi k-p"><b>1 + 3</b><small>delvist: daglige jobs, plus 3 moduler hvor AI venter på nøgle</small></div>
-    <div class="kpi k-m"><b>4 + 9</b><small>planlagte integrationer og funktioner</small></div>
+    <div class="kpi k-m"><b>4 + 8</b><small>planlagte integrationer og funktioner</small></div>
     <div class="kpi"><b>ca. 100–120 kr.</b><small>pr. måned i drift (plus domæne)</small></div>
   </div>
   <nav class="nav" aria-label="Sektioner"><a href="#tegning">Tegning</a><a href="#moduler">Moduler</a><a href="#mangler">Det der mangler</a><a href="#abonnementer">Tredjeparter og abonnementer</a><a href="#log">Ændringslog</a></nav>
@@ -161,6 +161,7 @@ html{scroll-padding-top:24px}
   <p class="lead" style="margin-top:0">Tegningen opdateres i samme commit som de ændringer, den beskriver. Nyeste øverst.</p>
   <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Dato</th><th>Ændring</th></tr></thead><tbody>
     <!-- LOG: tilføj nye rækker her, nyeste øverst -->
+    <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Automatisk afslutning: opsagte løbende aftaler og timebanker lukkes som afsluttet dagen efter slutdatoen, når al tid er indsendt og godkendt. Alle parter får besked og bliver bedt om feedback. Køres i det daglige job og, indtil det er sat op, når en deltager åbner opgaven. Sidste fakturagrundlag laves som normalt.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Timebank: ny prismodel i SoW'en med en fast ramme i timer pr. måned (klippekort). Tid ud over rammen kan ikke registreres, og en større ramme kræver en ændringsanmodning, som køberen godkender. Visning af timer tilbage, besked til parterne, når rammen er brugt, og månedlig fakturering af registreret tid. Ingen forudbetaling.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Lyst tema: efter login kan man vælge Mørk (standard), Lys eller Følg system under Konto › Udseende og i Mere-arket på mobil. Valget gemmes på brugeren. Forside, login og e-mails er altid mørke.</td></tr>
     <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Ledende sælger: teammodel pr. opgave i SoW'en (hver for sig eller ledende sælger). De øvrige sælgere accepterer modellen ved deres godkendelse. Fakturagrundlaget låser den ledende sælger og selskabet, og hele sælgerbeløbet udbetales som én betaling dertil. Fast pris-milepæle tilskrives den ledende sælger.</td></tr>
@@ -201,7 +202,7 @@ const mods=[
  [['Admin og','revisionslog'],'b',0,'Medlemmer, opgaver, afregning, gebyrsats og revisionslog. Designsystemet bor i designmodellen i Claude, ikke i platformen.','Admin'],
  [['Juridisk','og GDPR'],'b',0,'Versionerede vilkår og politikker, accept, dataeksport og sletning af konto.','Juridisk og GDPR'],
  [['Overblik og','søgning'],'b',0,'Overblik pr. rolle og et samlet overblik for konti, der både køber og sælger (rollen følger adgang, ikke kontotype). Næste skridt, forløbsring og global søgning (Ctrl+K). Mørkt, lyst eller systemets tema efter login.','Overblik og søgning'],
- [['Daglige jobs'],'p',0,'Påmindelser og søgeagenter én gang i døgnet. Koden kører, men GitHub-hemmelighederne er ikke sat ind endnu.','Daglige jobs'],
+ [['Daglige jobs'],'p',0,'Påmindelser, søgeagenter og lukning af opsagte aftaler én gang i døgnet. Koden kører, men GitHub-hemmelighederne er ikke sat ind endnu. Indtil da lukkes opsagte aftaler også, når en deltager åbner opgaven.','Daglige jobs'],
 ];
 let t='';
 mods.forEach((m,i)=>{const c=i%3,r=Math.floor(i/3),x=432+c*136,y=140+r*72,w=126,h=62;
@@ -246,7 +247,6 @@ const road=[
  ['E-signatur og MitID','Send den låste SoW-PDF til signering, og log ind med MitID.'],
  ['Trappe-gebyr, mødebooking og LinkedIn-import','Fx 2 % over 1,5 mio., kalenderlink i tråde, profilimport med tilladelse.'],
  ['UI-runde 2','10 fund: forklaring af fagord, fejlbeskeder, én samlet AI-advarsel, datavisualisering og formularer på mobil.'],
- ['Afslutning af løbende aftaler','Opsagte aftaler spærrer for ny tid efter slutdatoen, men opgaven lukkes ikke automatisk. Et dagligt job skal lukke den og lave sidste fakturagrundlag.'],
  ['Automatiske browsertests i CI','Playwright-testsuite for de vigtigste forløb.'],
  ['Fase 2 og 3','Rigere omdømme, AI-forslag til teams, mail-digest fra søgeagenter, equity-partnere, investor-økosystem og flere valutaer.'],
 ];

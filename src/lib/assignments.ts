@@ -2,6 +2,7 @@ import type { Assignment, Prisma, TeamMember } from "@prisma/client";
 import { isSeller } from "./roles";
 import { notFound } from "next/navigation";
 import { db } from "./db";
+import { isPastEnd } from "./ongoing";
 import { type CurrentUser, hasOrgRole } from "./session";
 
 export type AssignmentWithTeam = Assignment & { team: TeamMember[] };
@@ -60,8 +61,13 @@ export type AccessLevel = "participant" | "candidate" | "board";
  * open opportunity) get a limited view; confidential assignments are anonymised for them.
  */
 export async function loadAssignment(id: string, user: CurrentUser) {
-  const a = await db.assignment.findUnique({ where: { id }, include: assignmentInclude });
+  let a = await db.assignment.findUnique({ where: { id }, include: assignmentInclude });
   if (!a) notFound();
+  // Opsagt aftale efter slutdatoen: luk den nu, hvis al tid er godkendt (det daglige job gør det samme).
+  if (a.status === "ACTIVE" && isPastEnd(a.endsAt)) {
+    const { closeIfEnded } = await import("./close-ended");
+    if ((await closeIfEnded(id)) === "closed") a = (await db.assignment.findUnique({ where: { id }, include: assignmentInclude }))!;
+  }
   if (isParticipant(user, a)) return { a, access: "participant" as AccessLevel };
   const match = await db.match.findUnique({ where: { assignmentId_consultantUserId: { assignmentId: id, consultantUserId: user.id } } });
   if (match && match.status !== "DECLINED") return { a, access: "candidate" as AccessLevel, match };

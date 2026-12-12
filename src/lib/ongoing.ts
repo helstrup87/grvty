@@ -60,6 +60,15 @@ export function endDateAfterNotice(givenAt: Date, noticeDays: number) {
   return d;
 }
 
+/* Brugt af den automatiske lukning (close-ended.ts). */
+/** Slutdatoen er sidste arbejdsdag: opgaven lukkes tidligst dagen efter (UTC). */
+export function isPastEnd(endsAt: Date | null | undefined, now: Date = new Date()) {
+  if (!endsAt) return false;
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const end = Date.UTC(endsAt.getUTCFullYear(), endsAt.getUTCMonth(), endsAt.getUTCDate());
+  return end < today;
+}
+
 /** Forbrug i timer for hele teamet i måneden for `at` (alle poster undtagen afviste). */
 export async function monthUsageHours(assignmentId: string, at: Date) {
   const { from, to } = monthRange(at);

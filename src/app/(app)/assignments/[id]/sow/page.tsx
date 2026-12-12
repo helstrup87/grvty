@@ -4,7 +4,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { approvedSowVersion, canApproveForClient, canManage, currentSowVersion, isTeamMember, loadAssignment } from "@/lib/assignments";
-import { DEFAULT_NOTICE_DAYS, isMonthlyFrame, monthUsageHours, ongoingTermsOf, remainingHours } from "@/lib/ongoing";
+import { DEFAULT_NOTICE_DAYS, isMonthlyFrame, isPastEnd, monthUsageHours, ongoingTermsOf, remainingHours } from "@/lib/ongoing";
 import { teamTermsOf } from "@/lib/team-model";
 import { sowTexts, type SowContent } from "@/lib/sow";
 import { formatMoney, formatNumber, formatPct } from "@/lib/money";
@@ -90,6 +90,9 @@ export default async function SowPage({
                 <p className="mt-3 text-ink">
                   {t("ongoing.terminated", { by: noticeBy?.name ?? noticeBy?.email ?? "–", given: fmtDate(a.noticeGivenAt), ends: fmtDate(a.endsAt) })}
                 </p>
+              )}
+              {a.noticeGivenAt && a.endsAt && a.status === "ACTIVE" && (
+                <p className="mt-1 text-xs text-ink-3">{isPastEnd(a.endsAt) ? t("ongoing.waitingClose") : t("ongoing.autoClose")}</p>
               )}
             </div>
             {canGiveNotice && (

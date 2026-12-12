@@ -528,6 +528,8 @@ export const en: Messages = {
       confirm: "It ends in {days} days, and time after the end date cannot be logged.",
       noticeGiven: "The agreement has been terminated. All parties have been notified.",
       terminated: "Terminated by {by} on {given} – ends on {ends}.",
+      autoClose: "The assignment closes automatically the day after the end date, once all time is submitted and approved.",
+      waitingClose: "The end date has passed. The assignment closes automatically as soon as all time is submitted and approved.",
     },
     timebank: {
       title: "Timebank",

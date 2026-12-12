@@ -526,6 +526,8 @@ export const da = {
       confirm: "Den slutter om {days} dage, og tid efter slutdatoen kan ikke registreres.",
       noticeGiven: "Aftalen er opsagt. Alle parter har fået besked.",
       terminated: "Opsagt af {by} d. {given} – slutter d. {ends}.",
+      autoClose: "Opgaven lukkes automatisk dagen efter slutdatoen, når al tid er indsendt og godkendt.",
+      waitingClose: "Slutdatoen er passeret. Opgaven lukkes automatisk, så snart al tid er indsendt og godkendt.",
     },
     timebank: {
       title: "Timebank",

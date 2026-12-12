@@ -68,8 +68,8 @@ export async function decideBasisCore(user: CurrentUser, basisId: string, approv
   }
   await audit(user.id, approve ? "basis.approved" : "basis.rejected", "InvoiceBasis", b.id, { reason });
   await notify(await assignmentAudience(b.assignment, { client: false }), approve ? "basis.approved" : "basis.rejected", {
-    da: { title: approve ? `Fakturagrundlag godkendt af kunden: ${b.reference}` : `Fakturagrundlag afvist: ${b.reference}`, body: reason || b.assignment.reference },
-    en: { title: approve ? `Invoice basis approved by the client: ${b.reference}` : `Invoice basis rejected: ${b.reference}`, body: reason || b.assignment.reference },
+    da: { title: approve ? `Fakturagrundlag godkendt af køberen: ${b.reference}` : `Fakturagrundlag afvist: ${b.reference}`, body: reason || b.assignment.reference },
+    en: { title: approve ? `Invoice basis approved by the buyer: ${b.reference}` : `Invoice basis rejected: ${b.reference}`, body: reason || b.assignment.reference },
   }, `/assignments/${b.assignmentId}/billing`);
   return true;
 }

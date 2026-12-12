@@ -84,8 +84,8 @@ export async function clientRespond(formData: FormData) {
       data: { status: mutual ? "MUTUAL" : "CLIENT_INTERESTED", clientInterestedAt: new Date() },
     });
     await notify(m.consultantUserId, "match.client_interested", {
-      da: { title: mutual ? "Gensidig interesse!" : "En kunde er interesseret i dig", body: m.assignment?.visibility === "CONFIDENTIAL" || m.search ? "Fortrolig mulighed." : m.assignment?.title },
-      en: { title: mutual ? "Mutual interest!" : "A client is interested in you", body: m.assignment?.visibility === "CONFIDENTIAL" || m.search ? "Confidential opportunity." : m.assignment?.title },
+      da: { title: mutual ? "Gensidig interesse!" : "En køber er interesseret i dig", body: m.assignment?.visibility === "CONFIDENTIAL" || m.search ? "Fortrolig mulighed." : m.assignment?.title },
+      en: { title: mutual ? "Mutual interest!" : "A buyer is interested in you", body: m.assignment?.visibility === "CONFIDENTIAL" || m.search ? "Confidential opportunity." : m.assignment?.title },
     }, m.assignmentId ? `/assignments/${m.assignmentId}` : `/matches`);
     if (mutual) await maybeReveal(m.id);
   }

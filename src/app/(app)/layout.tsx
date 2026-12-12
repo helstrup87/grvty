@@ -243,7 +243,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   <div className="truncate text-xs text-ink-4">{user.email}</div>
                 </div>
                 <Link href="/account" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-3">{t("nav.account")}</Link>
-                {isConsultant && !isClient && <Link href="/organization" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-3">{t("nav.company")}</Link>}
+                {isConsultant && <Link href="/organization" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-3">{t("nav.company")}</Link>}
                 <Link href="/notifications" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-3">{t("nav.allNotifications")}</Link>
                 <form action={doSignOut}>
                   <button className="w-full rounded-lg px-3 py-2 text-left text-sm text-ink-3 hover:bg-surface-3 hover:text-ink">{tc("signOut")}</button>

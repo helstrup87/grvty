@@ -33,7 +33,7 @@ export async function renderBasisPdf(b: BasisFull & { assignment: { reference: s
   text(`${b.reference} · ${b.assignment.reference} · ${b.assignment.title}`, 50, 10, font, rgb(0.4, 0.4, 0.5));
   y -= 14;
   text(
-    `${L("Kunde", "Client")}: ${b.assignment.clientOrg?.name ?? "–"}${b.assignment.clientOrg?.cvr ? ` (CVR ${b.assignment.clientOrg.cvr})` : ""} · ${
+    `${L("Køber", "Buyer")}: ${b.assignment.clientOrg?.name ?? "–"}${b.assignment.clientOrg?.cvr ? ` (CVR ${b.assignment.clientOrg.cvr})` : ""} · ${
       b.milestone ? `${L("Milepæl", "Milestone")}: ${b.milestone.title}` : `${L("Periode", "Period")}: ${b.periodStart?.toISOString().slice(0, 10)} – ${b.periodEnd?.toISOString().slice(0, 10)}`
     }`,
   );
@@ -54,14 +54,14 @@ export async function renderBasisPdf(b: BasisFull & { assignment: { reference: s
     right(m(l.amount), 545);
     y -= 14;
     if (internal && l.referralAmount.gt(0)) {
-      text(`  ${L("Referral (fratrækkes konsulent)", "Referral (deducted from consultant)")}: -${m(l.referralAmount)} · ${L("netto", "net")} ${m(l.netToConsultant)}`, 50, 8, font, rgb(0.45, 0.45, 0.5));
+      text(`  ${L("Referral (fratrækkes sælger)", "Referral (deducted from seller)")}: -${m(l.referralAmount)} · ${L("netto", "net")} ${m(l.netToConsultant)}`, 50, 8, font, rgb(0.45, 0.45, 0.5));
       y -= 12;
     }
   }
   y -= 6;
   page.drawLine({ start: { x: 300, y }, end: { x: 545, y }, thickness: 0.5, color: rgb(0.7, 0.7, 0.75) });
   y -= 14;
-  text(L("Konsulenthonorar", "Consultant fees"), 300);
+  text(L("Sælgerhonorar", "Seller fees"), 300);
   right(m(b.consultantAmount), 545);
   y -= 14;
   text(`${L("Grvty-gebyr", "Grvty fee")} (${formatPct(b.feeRate, locale)})`, 300);
@@ -78,8 +78,8 @@ export async function renderBasisPdf(b: BasisFull & { assignment: { reference: s
   }
   text(
     L(
-      "Pilot: Grundlaget godkendes af kunden i Grvty og faktureres manuelt via regnskabssystemet. Moms tillægges på fakturaen.",
-      "Pilot: The basis is approved by the client in Grvty and invoiced manually via the accounting system. VAT is added on the invoice.",
+      "Pilot: Grundlaget godkendes af køberen i Grvty og faktureres manuelt via regnskabssystemet. Moms tillægges på fakturaen.",
+      "Pilot: The basis is approved by the buyer in Grvty and invoiced manually via the accounting system. VAT is added on the invoice.",
     ),
     50,
     8,

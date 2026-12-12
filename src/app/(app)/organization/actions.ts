@@ -27,7 +27,9 @@ function orgFields(formData: FormData) {
 
 export async function createOrganization(formData: FormData) {
   const user = await requireUser();
-  const type = user.accountType === "CLIENT" ? "CLIENT" : "SUPPLIER";
+  // Typen vælges i formularen: en sælger kan oprette en køberorganisation og omvendt (én konto, begge roller).
+  const picked = formData.get("type");
+  const type = picked === "CLIENT" || picked === "SUPPLIER" ? picked : user.accountType === "CLIENT" ? "CLIENT" : "SUPPLIER";
   const org = await db.organization.create({
     data: { type, ...orgFields(formData), memberships: { create: { userId: user.id, roles: ["OWNER"] } } },
   });

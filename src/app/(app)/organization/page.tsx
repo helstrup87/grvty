@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { hasOrgRole, requireUser } from "@/lib/session";
 import { Badge, Card, Notice, PageHeader, Tabs } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { isSeller } from "@/lib/roles";
 import { createOrganization, inviteColleague, updateMemberRoles, updateOrganization } from "./actions";
 
 const ROLES = ["OWNER", "MANAGER", "APPROVER", "FINANCE"] as const;
@@ -73,10 +74,14 @@ export default async function OrganizationPage({
       })
     : null;
   const isOwner = org ? hasOrgRole(user, org.id, "OWNER") : false;
+  // Teksten følger den valgte organisation (eller, uden organisation, rollen), ikke kontotypen.
+  const hasType = (type: "CLIENT" | "SUPPLIER") => user.memberships.some((m) => m.organization.type === type);
+  const defaultType = isSeller(user) && !hasType("SUPPLIER") ? "SUPPLIER" : hasType("SUPPLIER") || user.accountType === "CLIENT" ? "CLIENT" : "SUPPLIER";
+  const viewType = org ? org.type : defaultType;
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("title")} subtitle={user.accountType === "CLIENT" ? t("subtitleClient") : t("subtitleConsultant")} />
+      <PageHeader title={t("title")} subtitle={viewType === "CLIENT" ? t("subtitleClient") : t("subtitleConsultant")} />
       {sp.saved && <Notice tone="cyan">{tc("saved")}</Notice>}
       {sp.invited && <Notice tone="cyan">{t("invited")}</Notice>}
       {sp.error && <Notice tone="pink">{t(`errors.${["owner", "self", "invite"].includes(sp.error) ? sp.error : "generic"}`)}</Notice>}
@@ -91,8 +96,17 @@ export default async function OrganizationPage({
       )}
       {(sp.new || !org) && (
         <Card title={t("create")}>
-          <p className="mb-4 text-sm text-ink-3">{user.accountType === "CLIENT" ? t("createClientHint") : t("createSupplierHint")}</p>
           <form action={createOrganization} className="space-y-4">
+            <fieldset className="grid gap-3 sm:grid-cols-2">
+              <legend className="label">{t("kind")}</legend>
+              {(["CLIENT", "SUPPLIER"] as const).map((type) => (
+                <label key={type} className="cursor-pointer rounded-xl border border-line-2 p-4 has-[:checked]:border-violet has-[:checked]:bg-violet/10">
+                  <input type="radio" name="type" value={type} defaultChecked={type === defaultType} className="sr-only" />
+                  <div className="font-semibold text-ink">{t(`kinds.${type}`)}</div>
+                  <div className="mt-1 text-xs text-ink-3">{type === "CLIENT" ? t("createClientHint") : t("createSupplierHint")}</div>
+                </label>
+              ))}
+            </fieldset>
             <OrgFields t={t} />
             <SubmitButton>{t("create")}</SubmitButton>
           </form>

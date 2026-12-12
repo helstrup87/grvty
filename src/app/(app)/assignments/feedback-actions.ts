@@ -23,8 +23,8 @@ export async function giveFeedback(formData: FormData) {
   });
   await audit(user.id, "feedback.given", "Assignment", id, { subjectId, rating });
   await notify(subjectId, "feedback.received", {
-    da: { title: `Ny kundefeedback: ${rating}/5`, body: a.title },
-    en: { title: `New client feedback: ${rating}/5`, body: a.title },
+    da: { title: `Ny køberfeedback: ${rating}/5`, body: a.title },
+    en: { title: `New buyer feedback: ${rating}/5`, body: a.title },
   }, "/profile", { email: false });
   redirect(`/assignments/${id}/feedback?saved=1`);
 }

@@ -5,6 +5,7 @@
 |---|---|---|
 | Regnskabsintegration (e-conomic/Dinero) | `Invoice.system`, `externalRef`, `Payment`, `LedgerEntry` | Opret faktura via API, når et grundlag er godkendt; synkroniser betalinger |
 | Betalingsløsning (Stripe Connect) | `Payout.system`, `externalRef`, `ExternalSystem.STRIPE` | Connected accounts for konsulentselskaber og automatiske udbetalinger |
+| Faktureringsagent | `InvoiceBasis`, `InvoiceLine`, `Payout`, `LedgerEntry`, auditlog | Agent kontrollerer grundlaget mod godkendt tid, SoW og satser, afstemmer konti mod regnskab og bank og forbereder udbetalinger. Et menneske godkender, før penge flyttes. Kræver regnskab og Stripe Connect først |
 | E-signatur (Penneo/DocuSign) | `SowApproval.method`, `externalRef`, `SignatureMethod.E_SIGNATURE` | Send den låste SoW-PDF til signering og gem resultatet som godkendelse |
 | MitID | `SignatureMethod.MITID` | Login eller signering via en MitID-broker |
 | Trappe-gebyr (fx 2 % over 1,5 mio.) | Gebyrsats gemmes pr. opgave og SoW-version | Beregn satsen pr. kunde eller konsulent ud fra årsvolumen |

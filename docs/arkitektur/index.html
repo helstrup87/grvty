@@ -75,11 +75,11 @@ html{scroll-padding-top:24px}
 <header class="band"><div class="wrap">
   <h1>Sådan hænger Grvty sammen. <span>Og hvad der mangler.</span></h1>
   <p class="lead">Pilotversionen kører i produktion på app.grvty.dk. Tegningen viser modulerne i appen, hvor de kører, og hvilke eksterne tjenester de taler med. Planlagte integrationer er stiplede.</p>
-  <div class="date">Status pr. 11. december 2026</div>
+  <div class="date">Status pr. 12. december 2026</div>
   <div class="kpis">
     <div class="kpi k-b"><b>17</b><small>moduler bygget og i drift</small></div>
     <div class="kpi k-p"><b>1 + 3</b><small>delvist: daglige jobs, plus 3 moduler hvor AI venter på nøgle</small></div>
-    <div class="kpi k-m"><b>4 + 7</b><small>planlagte integrationer og funktioner</small></div>
+    <div class="kpi k-m"><b>4 + 8</b><small>planlagte integrationer og funktioner</small></div>
     <div class="kpi"><b>ca. 100–120 kr.</b><small>pr. måned i drift (plus domæne)</small></div>
   </div>
   <nav class="nav" aria-label="Sektioner"><a href="#tegning">Tegning</a><a href="#moduler">Moduler</a><a href="#mangler">Det der mangler</a><a href="#abonnementer">Tredjeparter og abonnementer</a><a href="#log">Ændringslog</a></nav>
@@ -161,6 +161,7 @@ html{scroll-padding-top:24px}
   <p class="lead" style="margin-top:0">Tegningen opdateres i samme commit som de ændringer, den beskriver. Nyeste øverst.</p>
   <div class="card" style="margin-top:16px"><table class="stack"><thead><tr><th>Dato</th><th>Ændring</th></tr></thead><tbody>
     <!-- LOG: tilføj nye rækker her, nyeste øverst -->
+    <tr><td style="white-space:nowrap">12. dec. 2026</td><td>Roadmap: faktureringsagent, der kontrollerer grundlaget, afstemmer konti og forbereder udbetalinger til konsulenter, med menneskelig godkendelse før penge flyttes.</td></tr>
     <tr><td style="white-space:nowrap">11. dec. 2026</td><td>Login: valgfri adgangskode ved siden af login-linket. Vælges under Konto, nulstilles pr. mail, kontoen låses 15 min. efter 5 forkerte forsøg. Login-siden har fået forsidens bane med stjerner.</td></tr>
     <tr><td style="white-space:nowrap">9. dec. 2026</td><td>Designsystem-fanen er fjernet fra Admin. Designsystemet bor nu kun i designmodellen i Claude (Grvty designmodel), med DESIGN.md som regelsæt i repoet.</td></tr>
     <tr><td style="white-space:nowrap">9. dec. 2026</td><td>grvty.dk og www.grvty.dk peger nu også på Render og sender videre til app.grvty.dk.</td></tr>
@@ -234,6 +235,7 @@ const ops=[
 const road=[
  ['Regnskab (e-conomic eller Dinero)','Opret fakturaer automatisk, når et grundlag er godkendt, og synkronisér betalinger.'],
  ['Betaling (Stripe Connect)','Automatiske udbetalinger til konsulentselskaber.'],
+ ['Faktureringsagent','En agent kontrollerer fakturagrundlaget mod godkendt tid, SoW og satser, afstemmer konti og forbereder udbetalinger til konsulenterne. Et menneske godkender, før penge flyttes. Bygger på regnskab og Stripe Connect.'],
  ['E-signatur og MitID','Send den låste SoW-PDF til signering, og log ind med MitID.'],
  ['Trappe-gebyr, mødebooking og LinkedIn-import','Fx 2 % over 1,5 mio., kalenderlink i tråde, profilimport med tilladelse.'],
  ['UI-runde 2','10 fund: forklaring af fagord, fejlbeskeder, én samlet AI-advarsel, datavisualisering og formularer på mobil.'],

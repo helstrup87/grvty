@@ -13,6 +13,7 @@
   --color-violet: #6e3bff;
   --color-violet-tile: #5a2ee8;
   --color-cyan: #4fe3ff;
+  --color-cyan-ink: #4fe3ff;
   --color-ice: #a8f1ff;
   --color-lilac: #c9bdff;
   --color-pink: #ff6fd8;
@@ -36,6 +37,113 @@
   --radius-xl: 18px;
 }
 
+/*
+ * Tema (DESIGN.md › Tema). Mørk er standard og gælder overalt uden for appen.
+ * Efter login sætter (app)-layoutet data-theme="dark|light|system" på sin rod.
+ * data-theme="dark" genopretter de mørke værdier i en lys forælder (fx forhåndsvisninger),
+ * og .space-stage er altid mørk (brandmomenter med stjernefelt).
+ */
+:root,
+[data-theme="dark"],
+.space-stage {
+  --glow: rgb(110 59 255 / 0.12);
+  --selection-bg: rgb(110 59 255 / 0.55);
+  --picker-filter: invert(0.85);
+  --wordmark: #ffffff;
+  --sidebar-bg: linear-gradient(180deg, #07051a, #030209);
+}
+[data-theme="dark"],
+.space-stage {
+  color-scheme: dark;
+  --color-space: #020207;
+  --color-surface: #0e0a22;
+  --color-surface-2: #15103a;
+  --color-surface-3: #1c1548;
+  --color-cyan-ink: #4fe3ff;
+  --color-ice: #a8f1ff;
+  --color-lilac: #c9bdff;
+  --color-pink: #ff6fd8;
+  --color-ink: #ffffff;
+  --color-ink-2: #daddf0;
+  --color-ink-3: rgb(218 221 240 / 0.72);
+  --color-ink-4: rgb(218 221 240 / 0.5);
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-2: rgb(255 255 255 / 0.16);
+  --color-success: #5be3b0;
+  --color-warning: #ffc86b;
+  --color-danger: #ff6b8b;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --color-space: #f4f3fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #efecfa;
+  --color-surface-3: #e5e0f7;
+  --color-cyan-ink: #0a7f9c;
+  --color-ice: #0a6f86;
+  --color-lilac: #5a2ee8;
+  --color-pink: #b5268f;
+  --color-ink: #110d2b;
+  --color-ink-2: #2c2847;
+  --color-ink-3: #5a5675;
+  --color-ink-4: #6f6b88;
+  --color-line: rgb(17 13 43 / 0.09);
+  --color-line-2: rgb(17 13 43 / 0.18);
+  --color-success: #0d7d57;
+  --color-warning: #8f5a00;
+  --color-danger: #c42149;
+  --glow: rgb(110 59 255 / 0.07);
+  --selection-bg: rgb(110 59 255 / 0.22);
+  --picker-filter: none;
+  --wordmark: #07080c;
+  --sidebar-bg: #ffffff;
+}
+@media (prefers-color-scheme: light) {
+  [data-theme="system"] {
+    color-scheme: light;
+    --color-space: #f4f3fa;
+    --color-surface: #ffffff;
+    --color-surface-2: #efecfa;
+    --color-surface-3: #e5e0f7;
+    --color-cyan-ink: #0a7f9c;
+    --color-ice: #0a6f86;
+    --color-lilac: #5a2ee8;
+    --color-pink: #b5268f;
+    --color-ink: #110d2b;
+    --color-ink-2: #2c2847;
+    --color-ink-3: #5a5675;
+    --color-ink-4: #6f6b88;
+    --color-line: rgb(17 13 43 / 0.09);
+    --color-line-2: rgb(17 13 43 / 0.18);
+    --color-success: #0d7d57;
+    --color-warning: #8f5a00;
+    --color-danger: #c42149;
+    --glow: rgb(110 59 255 / 0.07);
+    --selection-bg: rgb(110 59 255 / 0.22);
+    --picker-filter: none;
+    --wordmark: #07080c;
+    --sidebar-bg: #ffffff;
+  }
+}
+/* Arvet tekstfarve skal følge temaet, ikke body'ens mørke værdi. */
+[data-theme],
+.space-stage {
+  color: var(--color-ink-2);
+}
+/* Siden bag appens rod (body, overscroll) følger brugerens tema. */
+html:has([data-app-theme="light"]) {
+  color-scheme: light;
+  --color-space: #f4f3fa;
+  --glow: rgb(110 59 255 / 0.07);
+}
+@media (prefers-color-scheme: light) {
+  html:has([data-app-theme="system"]) {
+    color-scheme: light;
+    --color-space: #f4f3fa;
+    --glow: rgb(110 59 255 / 0.07);
+  }
+}
+
 @layer base {
   html {
     color-scheme: dark;
@@ -43,7 +151,7 @@
   }
   body {
     background:
-      radial-gradient(1200px 600px at 85% -10%, rgb(110 59 255 / 0.12), transparent 60%),
+      radial-gradient(1200px 600px at 85% -10%, var(--glow), transparent 60%),
       var(--color-space);
     color: var(--color-ink-2);
     font-family: var(--font-sans);
@@ -64,8 +172,8 @@
     color: inherit;
   }
   ::selection {
-    background: rgb(110 59 255 / 0.55);
-    color: #fff;
+    background: var(--selection-bg);
+    color: var(--color-ink);
   }
   :focus-visible {
     outline: 2px solid var(--color-cyan);
@@ -73,10 +181,10 @@
   }
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+    scrollbar-color: var(--color-line-2) transparent;
   }
   input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(0.85);
+    filter: var(--picker-filter);
   }
 }
 
@@ -164,7 +272,7 @@
   .day-fractional {
     background: linear-gradient(160deg, rgb(79 227 255 / 0.22), rgb(79 227 255 / 0.06));
     border-color: rgb(79 227 255 / 0.5);
-    color: #fff;
+    color: var(--color-ink);
   }
   .day-equity {
     background: repeating-linear-gradient(135deg, rgb(110 59 255 / 0.3) 0 6px, rgb(110 59 255 / 0.12) 6px 12px);

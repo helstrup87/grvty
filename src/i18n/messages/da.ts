@@ -25,6 +25,8 @@ export const da = {
     total: "I alt",
     createdAt: "Oprettet",
     language: "Sprog",
+    theme: "Udseende",
+    themes: { dark: "Mørk", light: "Lys", system: "Følg system" },
     signOut: "Log ud",
     aiDisabled: "AI er ikke konfigureret på denne server (ANTHROPIC_API_KEY mangler). Du kan udfylde felterne manuelt.",
     aiPrinciple: "AI foreslår – du godkender. Intet bliver synligt eller bindende, før en person har godkendt det.",
@@ -847,6 +849,8 @@ export const da = {
     none: "Ingen feedback endnu.",
   },
   account: {
+    appearance: "Udseende",
+    appearanceBody: "Gælder platformen, når du er logget ind. Forsiden og login er altid mørke.",
     password: "Adgangskode",
     passwordNone: "Du logger ind med et link på e-mail. Vælg en adgangskode, hvis du også vil kunne logge ind med den.",
     passwordSetOn: "Du kan logge ind med adgangskode. Sat {date}.",

@@ -19,7 +19,7 @@ export async function WeekStrip({ weeks }: { weeks: CalendarWeek[] }) {
           <div className="flex gap-1.5">
             {w.days.map((d) => (
               <div key={d.date.toISOString()} className="w-[54px]">
-                <div className={cn("mb-1 text-[11px] font-semibold capitalize", d.today ? "text-cyan" : "text-ink-4")}>
+                <div className={cn("mb-1 text-[11px] font-semibold capitalize", d.today ? "text-cyan-ink" : "text-ink-4")}>
                   {d.date.toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" }).replace(".", "")} {d.date.getUTCDate()}
                 </div>
                 <div

@@ -5,6 +5,8 @@ import { requireUser, requiresTwoFactor } from "@/lib/session";
 import { Badge, Card, Notice, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { ThemeSwitcher } from "@/components/theme-switcher";
+import { themeOf } from "@/lib/theme";
 import { deleteAccount, removePassword, setPassword, updateAccount } from "./actions";
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; pw?: string }> }) {
@@ -35,6 +37,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <div className="mt-4 flex items-center gap-3 text-sm">
           {tc("language")}: <LocaleSwitcher />
         </div>
+      </Card>
+      <Card title={t("appearance")}>
+        <p className="mb-4 text-sm text-ink-3">{t("appearanceBody")}</p>
+        <ThemeSwitcher current={themeOf(user.theme)} />
       </Card>
       <Card title={t("security")}>
         <p className="text-sm">

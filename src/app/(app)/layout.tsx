@@ -32,6 +32,8 @@ import { MoreSheet } from "@/components/shell/more-sheet";
 import { doSignOut } from "@/lib/signout-action";
 import { rolesOf } from "@/lib/roles";
 import { RoleTag } from "@/components/ds/role-tag";
+import { ThemeSwitcher } from "@/components/theme-switcher";
+import { themeOf } from "@/lib/theme";
 
 type Item = { href: string; label: string; icon: ReactNode; badge?: number; match?: string[]; role?: "buy" | "sell" };
 type Group = { title: string; items: Item[] };
@@ -166,9 +168,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .map((s) => s[0]!.toUpperCase())
     .join("");
 
+  const theme = themeOf(user.theme);
+
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col gap-5 border-r border-line bg-[linear-gradient(180deg,#07051a,#030209)] px-3.5 py-5 lg:flex">
+    <div data-theme={theme} data-app-theme={theme} className="flex min-h-screen">
+      <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col gap-5 border-r border-line bg-(image:--sidebar-bg) px-3.5 py-5 lg:flex">
         <Link href="/dashboard" className="px-2.5 pb-1">
           <Logo />
         </Link>
@@ -228,7 +232,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             >
               <Bell size={18} strokeWidth={1.7} />
               {steps.total > 0 && (
-                <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-cyan px-1 text-center text-[10.5px] font-bold leading-[18px] text-space">
+                <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-cyan px-1 text-center text-[10.5px] font-bold leading-[18px] text-[#020207]">
                   {steps.total}
                 </span>
               )}
@@ -267,6 +271,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             groups={sheetGroups}
             languageLabel={tc("language")}
             language={<LocaleSwitcher block />}
+            themeLabel={tc("theme")}
+            theme={<ThemeSwitcher current={theme} block />}
             cta={
               cta && (
                 <Link href={cta.href} className="btn-primary h-12 w-full text-sm">

@@ -56,7 +56,7 @@ export async function FlowOverview({ id }: { id: string }) {
   return (
     <>
       <div className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
-        <section className="card border-violet/40 bg-[linear-gradient(160deg,rgb(110_59_255/0.16),rgb(14_10_34/1)_55%)]">
+        <section className="card border-violet/40 bg-[linear-gradient(160deg,rgb(110_59_255/0.16),var(--color-surface)_55%)]">
           <div className="text-[13px] text-lilac">{t("yourNext")}</div>
           {weeks.length > 0 ? (
             <form action={approveSelected}>

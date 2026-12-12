@@ -126,7 +126,7 @@ export default async function AssignmentTimePage({ params, searchParams }: { par
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-sm text-ink-2">{e.description || "–"}</div>
                           {e.rejectionReason && <div className="text-[12.5px] text-danger">{e.rejectionReason}</div>}
-                          {e.invoiceBasisId && <div className="text-[12.5px] text-cyan">{t("billed")}</div>}
+                          {e.invoiceBasisId && <div className="text-[12.5px] text-cyan-ink">{t("billed")}</div>}
                         </div>
                         {e.status !== weekStatus && <Badge tone={tones[e.status]} className="max-sm:hidden">{t(`status.${e.status}`)}</Badge>}
                         <span className="num shrink-0 font-bold text-ink">

@@ -42,6 +42,8 @@ model User {
   emailVerified DateTime?
   image         String?
   locale        String      @default("da")
+  // Udseende efter login: "dark" (standard), "light" eller "system". Forside og login er altid mørke.
+  theme         String      @default("dark")
   accountType   AccountType @default(CONSULTANT)
   status        UserStatus  @default(PENDING)
   isAdmin       Boolean     @default(false)

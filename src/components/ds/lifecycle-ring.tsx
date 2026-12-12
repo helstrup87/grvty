@@ -30,20 +30,20 @@ export async function LifecycleRing({ index, size = 150 }: { index: number; size
           <stop offset="1" stopColor="#4FE3FF" />
         </linearGradient>
       </defs>
-      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth={6} />
+      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" style={{ stroke: "var(--color-line)" }} strokeWidth={6} />
       {index > 0 && <path d={path} fill="none" stroke={`url(#${id})`} strokeWidth={6} strokeLinecap="round" />}
       {LIFECYCLE.map((s, i) => {
         const [x, y] = P(i / (n - 1));
         return i === index ? (
-          <circle key={s} cx={x} cy={y} r={7} fill="#020207" stroke="#4FE3FF" strokeWidth={2.5} />
+          <circle key={s} cx={x} cy={y} r={7} style={{ fill: "var(--color-space)" }} stroke="#4FE3FF" strokeWidth={2.5} />
         ) : (
-          <circle key={s} cx={x} cy={y} r={3} fill={i < index ? "#fff" : "rgba(255,255,255,.25)"} />
+          <circle key={s} cx={x} cy={y} r={3} style={{ fill: i < index ? "var(--color-ink)" : "var(--color-line-2)" }} />
         );
       })}
-      <text x={cx} y={cy - 2} textAnchor="middle" fill="#fff" fontSize={12} fontWeight={700}>
+      <text x={cx} y={cy - 2} textAnchor="middle" style={{ fill: "var(--color-ink)" }} fontSize={12} fontWeight={700}>
         {t(`steps.${LIFECYCLE[index]}`)}
       </text>
-      <text x={cx} y={cy + 12} textAnchor="middle" fill="rgba(218,221,240,.55)" fontSize={9.5}>
+      <text x={cx} y={cy + 12} textAnchor="middle" style={{ fill: "var(--color-ink-4)" }} fontSize={9.5}>
         {t("stepOf", { n: index + 1, total: n })}
       </text>
     </svg>

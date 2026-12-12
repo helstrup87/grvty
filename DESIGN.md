@@ -10,6 +10,7 @@ colors:
   violet: "#6E3BFF"
   violet-tile: "#5A2EE8"
   cyan: "#4FE3FF"
+  cyan-ink: "#4FE3FF"
   ice: "#A8F1FF"
   lilac: "#C9BDFF"
   pink: "#FF6FD8"
@@ -157,7 +158,7 @@ Grvty arver sin verden fra investorpræsentationen: dybt rum (`space`), violet o
 
 Platformen er et **arbejdsredskab** (Operate). Verden bidrager med præcis fire ting: **typografi, farver, tæthed og signaturtrækkene** (forløbsringen, de taktile dage og score-ringen). Layout, navigation og kontroller er velkendte web-mønstre. Det fulde rum (stjernefelt, logoets bane i stor skala, forsidens atom, animation) bruges kun i **brand-øjeblikke**: forside, login, tomme tilstande, første match, godkendt SoW og første udbetaling.
 
-Scene: senior-konsulenter og kundegodkendere, der arbejder i korte, fokuserede ryk på en bærbar, ofte om morgenen eller mellem møder. Mørkt tema, fordi brandet er mørkt og øjeblikkene er korte. Kontrasten holdes høj nok til dagslys.
+Scene: senior-konsulenter og kundegodkendere, der arbejder i korte, fokuserede ryk på en bærbar, ofte om morgenen eller mellem møder. Mørkt tema som standard, fordi brandet er mørkt og øjeblikkene er korte. Efter login kan brugeren vælge lyst tema (se **Tema**). Kontrasten holdes høj nok til dagslys.
 
 ## Colors
 
@@ -169,6 +170,16 @@ Scene: senior-konsulenter og kundegodkendere, der arbejder i korte, fokuserede r
 - **Statusfarver:** `success` (aktiv, godkendt, passer), `warning` (afventer, kræver handling, over budget), `danger` (fejl, destruktive handlinger). De bruges kun, hvor de betyder noget.
 - **Gradient** `linear-gradient(100deg, #6E3BFF, #4FE3FF)` må kun bruges på: den ene primærknap pr. område, fremdrifts- og budgetbarer, forløbslinjen og ringen. **Aldrig på tekst.**
 - Sekundær tekst er `ink-3`. Metadata er `ink-4`. Brug aldrig grå på farvede flader. Tag farven fra fladen.
+- **Cyan som tekst eller ikon** bruger `cyan-ink`. `cyan` er til fyld, prikker og fokusringe.
+- Hårdkod aldrig mørke farver (`#fff`, `rgb(14 10 34)`, `rgba(255,255,255,…)`) i arbejdsskærme. Brug tokens, så begge temaer virker. Undtagelser: hvid tekst på violet/gradient og mørk tekst på cyan-badges.
+
+## Tema
+
+- **Valg:** Mørk (standard), Lys og Følg system. Gemmes på brugeren (`User.theme`) og vælges under Konto › Udseende og i Mere-arket på mobil.
+- **Kun efter login.** (app)-layoutet sætter `data-theme` på sin rod. Forside, login, e-mails og brand-øjeblikke med stjernefelt (`.space-stage`) er altid mørke.
+- **Lyse værdier** (samme tokennavne, overskrevet under `[data-theme=light]`): space `#F4F3FA`, surface `#FFFFFF`, surface-2 `#EFECFA`, surface-3 `#E5E0F7`, ink `#110D2B`, ink-2 `#2C2847`, ink-3 `#5A5675`, ink-4 `#6F6B88`, line `rgba(17,13,43,.09)`, line-2 `rgba(17,13,43,.18)`, lilac `#5A2EE8`, ice `#0A6F86`, cyan-ink `#0A7F9C`, pink `#B5268F`, success `#0D7D57`, warning `#8F5A00`, danger `#C42149`. Violet, cyan og gradienten er uændrede.
+- **Lyst tema i øvrigt:** svagere violet glød i toppen, hvid sidemenu, ordmærket i `#07080C` (`--wordmark`), banen uændret.
+- `data-theme="dark"` inde i en lys flade genopretter de mørke værdier (fx forhåndsvisningen i temavalget).
 
 ## Typography
 

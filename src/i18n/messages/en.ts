@@ -27,6 +27,8 @@ export const en: Messages = {
     total: "Total",
     createdAt: "Created",
     language: "Language",
+    theme: "Appearance",
+    themes: { dark: "Dark", light: "Light", system: "Match system" },
     signOut: "Sign out",
     aiDisabled: "AI is not configured on this server (ANTHROPIC_API_KEY missing). You can fill in the fields manually.",
     aiPrinciple: "AI suggests – you approve. Nothing becomes visible or binding until a person has approved it.",
@@ -849,6 +851,8 @@ export const en: Messages = {
     none: "No feedback yet.",
   },
   account: {
+    appearance: "Appearance",
+    appearanceBody: "Applies to the platform when you are signed in. The front page and sign-in are always dark.",
     password: "Password",
     passwordNone: "You sign in with a link by e-mail. Choose a password if you also want to sign in with it.",
     passwordSetOn: "You can sign in with a password. Set {date}.",

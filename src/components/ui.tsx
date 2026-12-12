@@ -156,7 +156,7 @@ export function Notice({ children, tone = "violet" }: { children: ReactNode; ton
 /** Brand moment: a short celebration with the ring (first match, approved SoW, payout). */
 export function Celebrate({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
-    <div className="celebrate flex items-center gap-4 rounded-2xl border border-violet/40 bg-[linear-gradient(110deg,rgb(110_59_255/0.22),rgb(14_10_34/1)_60%)] px-5 py-4">
+    <div className="celebrate flex items-center gap-4 rounded-2xl border border-violet/40 bg-[linear-gradient(110deg,rgb(110_59_255/0.22),var(--color-surface)_60%)] px-5 py-4">
       <Mark className="h-[26px] shrink-0" />
       <div>
         <div className="font-bold text-ink">{title}</div>
@@ -237,7 +237,7 @@ export function Logo({ className }: { className?: string }) {
   const [, , , vbH] = LOCKUP.viewBox.split(" ").map(Number);
   const g = useGradientId("grvty-logo-g");
   return (
-    <span className={cn("inline-flex text-[21px] text-ink", className)}>
+    <span className={cn("inline-flex text-[21px] text-(--wordmark)", className)}>
       <svg viewBox={LOCKUP.viewBox} style={{ height: `${vbH / LOCKUP.unitsPerEm}em`, width: "auto" }} role="img" aria-label="grvty">
         <defs>
           <MarkGradient id={g} />

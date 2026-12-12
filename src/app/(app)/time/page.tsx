@@ -100,7 +100,7 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
                         on ? "border-cyan bg-cyan/10 text-ink ring-1 ring-cyan" : "border-line text-ink-4 hover:border-line-2",
                       )}
                     >
-                      <span className={cn(isToday && !on && "text-cyan")}>{dayName(d, "short")}</span>
+                      <span className={cn(isToday && !on && "text-cyan-ink")}>{dayName(d, "short")}</span>
                       <b className="text-base text-ink">{d.getUTCDate()}</b>
                       <i className={cn("h-[5px] w-[5px] rounded-full", has ? "bg-lilac" : "bg-transparent")} />
                     </Link>

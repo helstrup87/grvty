@@ -20,12 +20,16 @@ export function MoreSheet({
   groups,
   language,
   languageLabel,
+  theme,
+  themeLabel,
   cta,
 }: {
   label: string;
   groups: SheetGroup[];
   language: ReactNode;
   languageLabel: string;
+  theme?: ReactNode;
+  themeLabel?: string;
   cta?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -49,7 +53,7 @@ export function MoreSheet({
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
         className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-[3px] whitespace-nowrap text-[11px] ${
-          open || active ? "text-ink [&>svg]:text-cyan" : "text-ink-4"
+          open || active ? "text-ink [&>svg]:text-cyan-ink" : "text-ink-4"
         }`}
       >
         <LayoutGrid size={22} strokeWidth={1.7} />
@@ -64,7 +68,7 @@ export function MoreSheet({
             aria-label={label}
             className="sheet-up fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom)+1px)] z-20 max-h-[75vh] overflow-y-auto rounded-t-3xl border border-b-0 border-line-2 bg-surface-2 px-4 pb-4 pt-2.5 shadow-[0_-24px_48px_-12px_rgba(0,0,0,0.7)]"
           >
-            <div className="mx-auto mb-1 h-[5px] w-10 rounded-full bg-white/20" />
+            <div className="mx-auto mb-1 h-[5px] w-10 rounded-full bg-line-2" />
             {groups.map((g) => (
               <div key={g.title}>
                 <div className="mx-1 mb-1.5 mt-3 text-[11px] font-semibold text-ink-4">{g.title}</div>
@@ -95,6 +99,12 @@ export function MoreSheet({
             ))}
             <div className="mx-1 mb-1.5 mt-3 text-[11px] font-semibold text-ink-4">{languageLabel}</div>
             {language}
+            {theme && (
+              <>
+                <div className="mx-1 mb-1.5 mt-3 text-[11px] font-semibold text-ink-4">{themeLabel}</div>
+                {theme}
+              </>
+            )}
             {cta && <div className="mt-4">{cta}</div>}
           </div>
         </>

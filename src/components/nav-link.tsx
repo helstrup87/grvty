@@ -32,7 +32,7 @@ export function BottomLink({ href, children, icon, match, badge }: { href: strin
       href={href}
       aria-current={active ? "page" : undefined}
       className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-[3px] px-1 text-[11px] [&>svg]:size-[22px] ${
-        active ? "text-ink [&>svg]:text-cyan" : "text-ink-4"
+        active ? "text-ink [&>svg]:text-cyan-ink" : "text-ink-4"
       }`}
     >
       {icon}
